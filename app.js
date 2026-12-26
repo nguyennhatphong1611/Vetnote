@@ -174,6 +174,80 @@
     }
   }
 
+  let lastCloudSyncAt = 0;
+  async function syncUserStateFromSheets(user, force) {
+    if (!user) return;
+    const now = Date.now();
+    if (!force && now - lastCloudSyncAt < 10000) return;
+    lastCloudSyncAt = now;
+
+    const res = await fetchSheetsGet({
+      action: "sync_state",
+      mssv: user.mssv,
+      role: user.role || "student"
+    });
+    if (!res || res.status !== "ok") return;
+
+    // 1. Đồng bộ khóa học đã đăng ký
+    if (Array.isArray(res.enrollments)) {
+      const courses = window.VETNOTE_COURSES || [];
+      const matchedIds = res.enrollments
+        .map((val) => {
+          const norm = String(val || "").trim().toLowerCase();
+          const found = courses.find(
+            (c) => c.id.toLowerCase() === norm || c.title.toLowerCase() === norm
+          );
+          return found ? found.id : null;
+        })
+        .filter(Boolean);
+      const allEnroll = readStore(STORAGE_KEYS.ENROLLMENTS, {});
+      allEnroll[user.mssv] = Array.from(new Set(matchedIds));
+      writeStore(STORAGE_KEYS.ENROLLMENTS, allEnroll);
+    }
+
+    // 2. Đồng bộ bài thi đã làm
+    if (Array.isArray(res.attempts) && res.attempts.length) {
+      const localAttempts = readStore(STORAGE_KEYS.ATTEMPTS, []);
+      const keyOf = (a) => `${a.mssv}|${a.examTitle}|${String(a.submittedAt || "").slice(0, 16)}`;
+      const map = new Map();
+      localAttempts.forEach((a) => map.set(keyOf(a), a));
+      res.attempts.forEach((a) => map.set(keyOf(a), a));
+      const merged = Array.from(map.values()).sort((a, b) =>
+        String(b.submittedAt || "").localeCompare(String(a.submittedAt || ""))
+      );
+      writeStore(STORAGE_KEYS.ATTEMPTS, merged);
+    }
+
+    // 3. Đồng bộ lịch đặt học
+    if (Array.isArray(res.bookings) && res.bookings.length) {
+      const localBookings = readStore(STORAGE_KEYS.BOOKINGS, []);
+      const keyOf = (b) => `${b.mssv}|${b.course}|${b.date}|${b.slot}`;
+      const map = new Map();
+      res.bookings.forEach((b) => map.set(keyOf(b), b));
+      localBookings.forEach((b) => map.set(keyOf(b), b));
+      const merged = Array.from(map.values()).sort((a, b) =>
+        String(b.createdAt || "").localeCompare(String(a.createdAt || ""))
+      );
+      writeStore(STORAGE_KEYS.BOOKINGS, merged);
+    }
+
+    // 4. Đồng bộ thông báo từ giảng viên
+    if (Array.isArray(res.announcements) && res.announcements.length) {
+      const defaults = window.VETNOTE_DEFAULT_ANNOUNCEMENTS || [];
+      const keyOf = (n) => `${n.title}|${n.body}`;
+      const map = new Map();
+      res.announcements.forEach((n) => map.set(keyOf(n), n));
+      defaults.forEach((n) => {
+        if (!map.has(keyOf(n))) map.set(keyOf(n), n);
+      });
+      writeStore(STORAGE_KEYS.ANNOUNCEMENTS, Array.from(map.values()));
+    }
+
+    if (state.currentUser && state.currentUser.mssv === user.mssv) {
+      renderCurrentView();
+    }
+  }
+
   // ================= UI HELPERS =================
   function escapeHtml(str) {
     return String(str ?? "")
@@ -307,12 +381,38 @@
       });
     });
 
-    loginForm.addEventListener("submit", (e) => {
+    loginForm.addEventListener("submit", async (e) => {
       e.preventDefault();
       const mssv = document.getElementById("login-mssv").value.trim();
       const password = document.getElementById("login-password").value;
       const users = readStore(STORAGE_KEYS.USERS, []);
-      const found = users.find((u) => u.mssv === mssv && u.password === password);
+      let found = users.find((u) => u.mssv === mssv && u.password === password);
+
+      if (!found) {
+        const submitBtn = loginForm.querySelector('button[type="submit"]');
+        if (submitBtn) {
+          submitBtn.disabled = true;
+          submitBtn.textContent = "Đang kiểm tra...";
+        }
+        const remote = await fetchSheetsGet({ action: "login", mssv, password });
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = "Vào lớp học";
+        }
+        if (remote && remote.status === "ok" && remote.found && remote.user) {
+          found = {
+            accountId: remote.user.accountId || "",
+            name: remote.user.name,
+            mssv: remote.user.mssv,
+            password,
+            role: remote.user.role || "student",
+            createdAt: remote.user.createdAt || new Date().toISOString()
+          };
+          const nextUsers = users.filter((u) => u.mssv !== found.mssv);
+          nextUsers.push(found);
+          writeStore(STORAGE_KEYS.USERS, nextUsers);
+        }
+      }
 
       if (!found) {
         loginErr.textContent = "Sai MSSV hoặc mật khẩu. Vui lòng kiểm tra lại.";
@@ -366,7 +466,7 @@
       };
       users.push(newUser);
       writeStore(STORAGE_KEYS.USERS, users);
-      syncToGoogleSheets("register", { name, mssv, role: newUser.role, accountId });
+      syncToGoogleSheets("register", { name, mssv, role: newUser.role, accountId, password });
 
       regErr.hidden = true;
       showToast("Tạo tài khoản thành công");
@@ -401,8 +501,15 @@
     navigateTo("home");
     if (!isFreshRegister) {
       verifyActiveStudentSession(user);
+      syncUserStateFromSheets(user, true);
     }
   }
+
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && state.currentUser) {
+      syncUserStateFromSheets(state.currentUser, false);
+    }
+  });
 
   // ================= NAVIGATION =================
   function setupNavigation() {

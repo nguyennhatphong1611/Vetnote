@@ -13,9 +13,12 @@ function jsonOut(obj) {
   );
 }
 
-function ensureAccountIdHeader(sheet) {
+function ensureSinhVienHeaders(sheet) {
   if (sheet.getLastColumn() < 5 || !sheet.getRange(1, 5).getValue()) {
     sheet.getRange(1, 5).setValue("AccountId");
+  }
+  if (sheet.getLastColumn() < 6 || !sheet.getRange(1, 6).getValue()) {
+    sheet.getRange(1, 6).setValue("MatKhau");
   }
 }
 
@@ -26,8 +29,8 @@ function doGet(e) {
     var action = params.action || "status";
 
     if (action === "list_users") {
-      var sheet = getOrCreateSheet(ss, "SinhVien", ["ThoiGian", "HoTen", "MSSV", "VaiTro", "AccountId"]);
-      ensureAccountIdHeader(sheet);
+      var sheet = getOrCreateSheet(ss, "SinhVien", ["ThoiGian", "HoTen", "MSSV", "VaiTro", "AccountId", "MatKhau"]);
+      ensureSinhVienHeaders(sheet);
       var rows = sheet.getDataRange().getValues();
       var users = [];
       for (var i = 1; i < rows.length; i++) {
@@ -45,6 +48,34 @@ function doGet(e) {
         });
       }
       return jsonOut({ status: "ok", users: users });
+    }
+
+    if (action === "login") {
+      var loginMssv = String(params.mssv || "").trim();
+      var loginPass = String(params.password || "");
+      var sheetLogin = ss.getSheetByName("SinhVien");
+      if (!sheetLogin) {
+        return jsonOut({ status: "ok", found: false });
+      }
+      var lRows = sheetLogin.getDataRange().getValues();
+      for (var li = lRows.length - 1; li >= 1; li--) {
+        var rMssv = String(lRows[li][2] || "").trim();
+        var rPass = String(lRows[li][5] || "");
+        if (rMssv === loginMssv && rPass && rPass === loginPass) {
+          return jsonOut({
+            status: "ok",
+            found: true,
+            user: {
+              name: String(lRows[li][1] || "").trim(),
+              mssv: rMssv,
+              role: String(lRows[li][3] || "student"),
+              accountId: String(lRows[li][4] || ""),
+              createdAt: String(lRows[li][0] || "")
+            }
+          });
+        }
+      }
+      return jsonOut({ status: "ok", found: false });
     }
 
     if (action === "check_user") {
@@ -81,6 +112,105 @@ function doGet(e) {
       return jsonOut({ status: "ok", exists: false });
     }
 
+    if (action === "sync_state") {
+      var syncMssv = String(params.mssv || "").trim();
+      var syncRole = String(params.role || "student").trim();
+      var isInst = (syncRole === "instructor");
+
+      // 1. Enrollments (latest status per course for this MSSV)
+      var enrollMap = {};
+      var sheetEnroll = ss.getSheetByName("DangKyMon");
+      if (sheetEnroll && syncMssv) {
+        var eRows = sheetEnroll.getDataRange().getValues();
+        for (var ei = 1; ei < eRows.length; ei++) {
+          var em = String(eRows[ei][2] || "").trim();
+          var courseName = String(eRows[ei][3] || "").trim();
+          var act = String(eRows[ei][4] || "").trim().toLowerCase();
+          if (em === syncMssv && courseName) {
+            enrollMap[courseName] = (act.indexOf("hủy") === -1 && act.indexOf("huy") === -1);
+          }
+        }
+      }
+      var enrollments = [];
+      for (var key in enrollMap) {
+        if (enrollMap[key]) enrollments.push(key);
+      }
+
+      // 2. Exam attempts
+      var attempts = [];
+      var sheetScore = ss.getSheetByName("DiemThi");
+      if (sheetScore) {
+        var sRows = sheetScore.getDataRange().getValues();
+        for (var si = sRows.length - 1; si >= 1; si--) {
+          var sm = String(sRows[si][2] || "").trim();
+          if (!sm) continue;
+          if (isInst || sm === syncMssv) {
+            attempts.push({
+              submittedAt: String(sRows[si][0] || ""),
+              name: String(sRows[si][1] || "").trim(),
+              mssv: sm,
+              courseTitle: String(sRows[si][3] || "").trim(),
+              examTitle: String(sRows[si][4] || "").trim(),
+              correctCount: Number(sRows[si][5] || 0),
+              totalQuestions: Number(sRows[si][6] || 0),
+              score: Number(sRows[si][7] || 0)
+            });
+          }
+        }
+      }
+
+      // 3. Bookings
+      var bookings = [];
+      var sheetBook = ss.getSheetByName("DatLichHoc");
+      if (sheetBook) {
+        var bRows = sheetBook.getDataRange().getValues();
+        for (var bi = bRows.length - 1; bi >= 1; bi--) {
+          var bm = String(bRows[bi][2] || "").trim();
+          if (!bm) continue;
+          if (isInst || bm === syncMssv) {
+            bookings.push({
+              id: "bk_sheet_" + bi,
+              createdAt: String(bRows[bi][0] || ""),
+              name: String(bRows[bi][1] || "").trim(),
+              mssv: bm,
+              course: String(bRows[bi][3] || "").trim(),
+              type: String(bRows[bi][4] || "").trim(),
+              date: String(bRows[bi][5] || "").trim(),
+              slot: String(bRows[bi][6] || "").trim(),
+              note: String(bRows[bi][7] || "").trim(),
+              status: "Đã gửi"
+            });
+          }
+        }
+      }
+
+      // 4. Announcements
+      var announcements = [];
+      var sheetNotice = ss.getSheetByName("ThongBao");
+      if (sheetNotice) {
+        var nRows = sheetNotice.getDataRange().getValues();
+        for (var ni = nRows.length - 1; ni >= 1; ni--) {
+          var nTitle = String(nRows[ni][2] || "").trim();
+          if (!nTitle) continue;
+          announcements.push({
+            id: "nt_sheet_" + ni,
+            date: String(nRows[ni][0] || "").slice(0, 10),
+            tag: String(nRows[ni][1] || "Thông báo").trim(),
+            title: nTitle,
+            body: String(nRows[ni][3] || "").trim()
+          });
+        }
+      }
+
+      return jsonOut({
+        status: "ok",
+        enrollments: enrollments,
+        attempts: attempts,
+        bookings: bookings,
+        announcements: announcements
+      });
+    }
+
     return jsonOut({
       status: "ok",
       sheet: ss.getName(),
@@ -101,9 +231,9 @@ function doPost(e) {
     var time = data.timestamp || new Date().toISOString();
 
     if (type === "register") {
-      var sheet = getOrCreateSheet(ss, "SinhVien", ["ThoiGian", "HoTen", "MSSV", "VaiTro", "AccountId"]);
-      ensureAccountIdHeader(sheet);
-      sheet.appendRow([time, p.name || "", p.mssv || "", p.role || "student", p.accountId || ""]);
+      var sheet = getOrCreateSheet(ss, "SinhVien", ["ThoiGian", "HoTen", "MSSV", "VaiTro", "AccountId", "MatKhau"]);
+      ensureSinhVienHeaders(sheet);
+      sheet.appendRow([time, p.name || "", p.mssv || "", p.role || "student", p.accountId || "", p.password || ""]);
     } else if (type === "delete_user") {
       var sheetDel = ss.getSheetByName("SinhVien");
       var deletedCount = 0;
@@ -131,13 +261,33 @@ function doPost(e) {
       return jsonOut({ status: "ok", type: type, deleted: deletedCount });
     } else if (type === "enrollment" || type === "unenrollment") {
       var sheetEnroll = getOrCreateSheet(ss, "DangKyMon", ["ThoiGian", "HoTen", "MSSV", "KhoaHoc", "HanhDong"]);
-      sheetEnroll.appendRow([
-        time,
-        p.name || "",
-        p.mssv || "",
-        p.courseTitle || p.courseId || "",
-        p.action || (type === "unenrollment" ? "Hủy đăng ký" : "Đăng ký")
-      ]);
+      var targetMssv = String(p.mssv || "").trim();
+      var targetCourse = String(p.courseTitle || p.courseId || "").trim();
+      var targetAction = p.action || (type === "unenrollment" ? "Hủy đăng ký" : "Đăng ký");
+      var eVals = sheetEnroll.getDataRange().getValues();
+      var updatedRow = -1;
+
+      for (var r = eVals.length - 1; r >= 1; r--) {
+        var rowM = String(eVals[r][2] || "").trim();
+        var rowC = String(eVals[r][3] || "").trim().toLowerCase();
+        if (rowM === targetMssv && rowC === targetCourse.toLowerCase()) {
+          if (updatedRow === -1) {
+            sheetEnroll.getRange(r + 1, 1, 1, 5).setValues([[
+              time,
+              p.name || String(eVals[r][1] || ""),
+              targetMssv,
+              targetCourse,
+              targetAction
+            ]]);
+            updatedRow = r + 1;
+          } else {
+            sheetEnroll.deleteRow(r + 1);
+          }
+        }
+      }
+      if (updatedRow === -1) {
+        sheetEnroll.appendRow([time, p.name || "", targetMssv, targetCourse, targetAction]);
+      }
     } else if (type === "exam_result") {
       var sheetScore = getOrCreateSheet(ss, "DiemThi", [
         "ThoiGianNop",
