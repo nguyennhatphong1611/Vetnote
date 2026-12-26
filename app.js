@@ -152,9 +152,11 @@
         t.classList.toggle("active", isReg);
         t.setAttribute("aria-selected", String(isReg));
       });
-      const regErr = document.getElementById("reg-error");
-      regErr.textContent = "Tài khoản cũ đã được giảng viên xóa do thông tin chưa chính xác. Bạn có thể đăng ký mới bằng chính MSSV này.";
-      regErr.hidden = false;
+      const regErr = document.getElementById("register-error");
+      if (regErr) {
+        regErr.textContent = "Tài khoản cũ đã được giảng viên xóa do thông tin chưa chính xác. Bạn có thể đăng ký mới bằng chính MSSV này.";
+        regErr.hidden = false;
+      }
       document.getElementById("reg-mssv").value = user.mssv;
       showToast("Tài khoản đã được đặt lại — vui lòng đăng ký lại");
       return;
@@ -378,6 +380,19 @@
     const regForm = document.getElementById("register-form");
     const loginErr = document.getElementById("login-error");
     const regErr = document.getElementById("register-error");
+    const loginMssvInput = document.getElementById("login-mssv");
+    const loginPassWrap = document.getElementById("login-password-wrap");
+    const loginPassInput = document.getElementById("login-password");
+    const instCfg = window.VETNOTE_CONFIG.instructorAccount;
+
+    function syncInstructorPasswordVisibility() {
+      const isInst = loginMssvInput.value.trim() === instCfg.mssv;
+      loginPassWrap.hidden = !isInst;
+      loginPassInput.required = isInst;
+      if (!isInst) loginPassInput.value = "";
+    }
+
+    loginMssvInput.addEventListener("input", syncInstructorPasswordVisibility);
 
     tabs.forEach((tab) => {
       tab.addEventListener("click", () => {
@@ -396,10 +411,31 @@
 
     loginForm.addEventListener("submit", async (e) => {
       e.preventDefault();
-      const mssv = document.getElementById("login-mssv").value.trim();
-      const password = document.getElementById("login-password").value;
+      const mssv = loginMssvInput.value.trim();
+      const password = loginPassInput.value;
       const users = readStore(STORAGE_KEYS.USERS, []);
-      let found = users.find((u) => u.mssv === mssv && u.password === password);
+
+      // Tài khoản giảng viên vẫn yêu cầu mật khẩu
+      if (mssv === instCfg.mssv) {
+        syncInstructorPasswordVisibility();
+        if (password !== instCfg.password) {
+          loginErr.textContent = "Sai mật khẩu giảng viên. Vui lòng kiểm tra lại.";
+          loginErr.hidden = false;
+          return;
+        }
+        const instUser = users.find((u) => u.mssv === instCfg.mssv) || {
+          name: instCfg.name,
+          mssv: instCfg.mssv,
+          role: "instructor",
+          createdAt: new Date().toISOString()
+        };
+        loginErr.hidden = true;
+        startSession(instUser);
+        return;
+      }
+
+      // Sinh viên đăng nhập chỉ bằng MSSV (không cần mật khẩu)
+      let found = users.find((u) => u.mssv === mssv && u.role !== "instructor");
 
       if (!found) {
         const submitBtn = loginForm.querySelector('button[type="submit"]');
@@ -407,7 +443,7 @@
           submitBtn.disabled = true;
           submitBtn.textContent = "Đang kiểm tra...";
         }
-        const remote = await fetchSheetsGet({ action: "login", mssv, password });
+        const remote = await fetchSheetsGet({ action: "login", mssv });
         if (submitBtn) {
           submitBtn.disabled = false;
           submitBtn.textContent = "Vào lớp học";
@@ -417,7 +453,6 @@
             accountId: remote.user.accountId || "",
             name: remote.user.name,
             mssv: remote.user.mssv,
-            password,
             role: remote.user.role || "student",
             createdAt: remote.user.createdAt || new Date().toISOString()
           };
@@ -428,7 +463,7 @@
       }
 
       if (!found) {
-        loginErr.textContent = "Sai MSSV hoặc mật khẩu. Vui lòng kiểm tra lại.";
+        loginErr.textContent = "Chưa tìm thấy MSSV này. Bạn hãy chuyển sang tab Đăng ký để tạo tài khoản.";
         loginErr.hidden = false;
         return;
       }
@@ -441,31 +476,52 @@
       e.preventDefault();
       const name = document.getElementById("reg-name").value.trim();
       const mssv = document.getElementById("reg-mssv").value.trim();
-      const password = document.getElementById("reg-password").value;
 
-      if (!name || !mssv || password.length < 4) {
-        regErr.textContent = "Vui lòng nhập đầy đủ thông tin (mật khẩu từ 4 ký tự).";
+      if (!name || !mssv) {
+        regErr.textContent = "Vui lòng nhập đầy đủ Họ tên và MSSV.";
         regErr.hidden = false;
         return;
       }
 
+      if (mssv === instCfg.mssv) {
+        regErr.textContent = "MSSV này thuộc tài khoản giảng viên. Hãy chuyển sang tab Đăng nhập.";
+        regErr.hidden = false;
+        return;
+      }
+
+      const submitBtn = regForm.querySelector('button[type="submit"]');
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = "Đang tạo tài khoản...";
+      }
+
       let users = readStore(STORAGE_KEYS.USERS, []);
       const localExisting = users.find((u) => u.mssv === mssv);
-      if (localExisting) {
-        const check = await fetchSheetsGet({
-          action: "check_user",
-          mssv: localExisting.mssv,
-          accountId: localExisting.accountId || "",
-          name: localExisting.name || ""
-        });
-        if (check && check.status === "ok" && check.exists === false && localExisting.role !== "instructor") {
-          removeLocalUser(localExisting.mssv, localExisting.accountId);
-          users = readStore(STORAGE_KEYS.USERS, []);
-        } else {
-          regErr.textContent = "MSSV này đã có tài khoản. Hãy chuyển sang tab Đăng nhập.";
-          regErr.hidden = false;
-          return;
-        }
+      const check = await fetchSheetsGet({
+        action: "check_user",
+        mssv,
+        accountId: localExisting ? localExisting.accountId || "" : "",
+        name: ""
+      });
+
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Tạo tài khoản miễn phí";
+      }
+
+      if (check && check.status === "ok" && check.exists === true) {
+        regErr.textContent = "MSSV này đã có tài khoản. Hãy chuyển sang tab Đăng nhập và nhập MSSV để vào lớp.";
+        regErr.hidden = false;
+        return;
+      }
+
+      if (localExisting && check && check.status === "ok" && check.exists === false) {
+        removeLocalUser(localExisting.mssv, localExisting.accountId);
+        users = readStore(STORAGE_KEYS.USERS, []);
+      } else if (localExisting && !check) {
+        regErr.textContent = "MSSV này đã có tài khoản. Hãy chuyển sang tab Đăng nhập.";
+        regErr.hidden = false;
+        return;
       }
 
       const accountId = `acc_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
@@ -473,13 +529,12 @@
         accountId,
         name,
         mssv,
-        password,
-        role: mssv === window.VETNOTE_CONFIG.instructorAccount.mssv ? "instructor" : "student",
+        role: "student",
         createdAt: new Date().toISOString()
       };
       users.push(newUser);
       writeStore(STORAGE_KEYS.USERS, users);
-      syncToGoogleSheets("register", { name, mssv, role: newUser.role, accountId, password });
+      syncToGoogleSheets("register", { name, mssv, role: "student", accountId });
 
       regErr.hidden = true;
       showToast("Tạo tài khoản thành công");
@@ -494,6 +549,7 @@
       document.getElementById("auth-view").hidden = false;
       document.getElementById("login-form").reset();
       document.getElementById("register-form").reset();
+      syncInstructorPasswordVisibility();
     });
   }
 

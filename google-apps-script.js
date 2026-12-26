@@ -17,9 +17,6 @@ function ensureSinhVienHeaders(sheet) {
   if (sheet.getLastColumn() < 5 || !sheet.getRange(1, 5).getValue()) {
     sheet.getRange(1, 5).setValue("AccountId");
   }
-  if (sheet.getLastColumn() < 6 || !sheet.getRange(1, 6).getValue()) {
-    sheet.getRange(1, 6).setValue("MatKhau");
-  }
 }
 
 function ensureDatLichHeaders(sheet) {
@@ -38,7 +35,7 @@ function doGet(e) {
     var action = params.action || "status";
 
     if (action === "list_users") {
-      var sheet = getOrCreateSheet(ss, "SinhVien", ["ThoiGian", "HoTen", "MSSV", "VaiTro", "AccountId", "MatKhau"]);
+      var sheet = getOrCreateSheet(ss, "SinhVien", ["ThoiGian", "HoTen", "MSSV", "VaiTro", "AccountId"]);
       ensureSinhVienHeaders(sheet);
       var rows = sheet.getDataRange().getValues();
       var users = [];
@@ -61,16 +58,14 @@ function doGet(e) {
 
     if (action === "login") {
       var loginMssv = String(params.mssv || "").trim();
-      var loginPass = String(params.password || "");
       var sheetLogin = ss.getSheetByName("SinhVien");
-      if (!sheetLogin) {
+      if (!sheetLogin || !loginMssv) {
         return jsonOut({ status: "ok", found: false });
       }
       var lRows = sheetLogin.getDataRange().getValues();
       for (var li = lRows.length - 1; li >= 1; li--) {
         var rMssv = String(lRows[li][2] || "").trim();
-        var rPass = String(lRows[li][5] || "");
-        if (rMssv === loginMssv && rPass && rPass === loginPass) {
+        if (rMssv === loginMssv) {
           return jsonOut({
             status: "ok",
             found: true,
@@ -240,9 +235,9 @@ function doPost(e) {
     var time = data.timestamp || new Date().toISOString();
 
     if (type === "register") {
-      var sheet = getOrCreateSheet(ss, "SinhVien", ["ThoiGian", "HoTen", "MSSV", "VaiTro", "AccountId", "MatKhau"]);
+      var sheet = getOrCreateSheet(ss, "SinhVien", ["ThoiGian", "HoTen", "MSSV", "VaiTro", "AccountId"]);
       ensureSinhVienHeaders(sheet);
-      sheet.appendRow([time, p.name || "", p.mssv || "", p.role || "student", p.accountId || "", p.password || ""]);
+      sheet.appendRow([time, p.name || "", p.mssv || "", p.role || "student", p.accountId || ""]);
     } else if (type === "delete_user") {
       var sheetDel = ss.getSheetByName("SinhVien");
       var deletedCount = 0;
