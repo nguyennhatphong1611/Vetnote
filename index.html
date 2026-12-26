@@ -6,7 +6,7 @@
   <meta name="color-scheme" content="light only">
   <title>VetNote · Sổ tay Học tập Thú y — Nguyễn Nhật Phong</title>
   <link rel="icon" type="image/png" href="images/logo.png">
-  <link rel="stylesheet" href="style.css?v=20261226profile">
+  <link rel="stylesheet" href="style.css?v=20261226themes">
 </head>
 <body>
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
@@ -50,10 +50,7 @@
           <label for="reg-mssv">Mã số sinh viên (MSSV)</label>
           <input type="text" id="reg-mssv" placeholder="Ví dụ: 24112201" autocomplete="username" required>
         </div>
-        <div class="field">
-          <label for="reg-email">Gmail liên kết (khuyên nhập để lấy lại mật khẩu)</label>
-          <input type="email" id="reg-email" placeholder="Ví dụ: tenban@gmail.com" autocomplete="email">
-        </div>
+
         <div class="field">
           <label for="reg-password">Tạo mật khẩu</label>
           <input type="password" id="reg-password" placeholder="Từ 6 ký tự, có chữ và số" autocomplete="new-password" minlength="6" required>
@@ -68,36 +65,10 @@
       </form>
 
       <div id="forgot-panel" class="auth-form" hidden>
-        <div id="forgot-step-1" class="form-stack">
-          <p class="field-hint">Nhập MSSV của bạn để nhận mã xác nhận 6 số gửi về Gmail đã liên kết.</p>
-          <div class="field">
-            <label for="forgot-mssv">Mã số sinh viên (MSSV)</label>
-            <input type="text" id="forgot-mssv" placeholder="Ví dụ: 24112201">
-          </div>
-          <p id="forgot-error" class="form-error" hidden></p>
-          <p id="forgot-info" class="form-success" hidden></p>
-          <button type="button" id="send-reset-code-btn" class="btn btn-dark btn-full">Gửi mã xác nhận về Gmail</button>
-        </div>
-
-        <form id="forgot-step-2" class="form-stack" hidden>
-          <div class="field">
-            <label for="forgot-code">Mã xác nhận 6 số (trong Gmail)</label>
-            <input type="text" id="forgot-code" placeholder="Nhập 6 chữ số" maxlength="6" inputmode="numeric" required>
-          </div>
-          <div class="field">
-            <label for="forgot-new-pass">Mật khẩu mới</label>
-            <input type="password" id="forgot-new-pass" placeholder="Từ 6 ký tự, có chữ và số" minlength="6" required>
-          </div>
-          <div class="field">
-            <label for="forgot-confirm-pass">Xác nhận mật khẩu mới</label>
-            <input type="password" id="forgot-confirm-pass" placeholder="Nhập lại mật khẩu mới" minlength="6" required>
-          </div>
-          <p id="forgot-step2-error" class="form-error" hidden></p>
-          <button type="submit" id="confirm-reset-btn" class="btn btn-dark btn-full">Đặt lại mật khẩu</button>
-        </form>
-
-        <div class="auth-helper-row">
-          <button type="button" id="back-to-login-btn" class="text-link">← Quay lại đăng nhập</button>
+        <div class="form-stack">
+          <p class="field-hint">Nếu bạn quên mật khẩu, hãy nhắn cho giảng viên (Nguyễn Nhật Phong) kèm <strong>MSSV</strong> để được mở khóa tài khoản.</p>
+          <p class="field-hint">Sau khi giảng viên bấm <strong>Mở khóa mật khẩu</strong>, bạn chỉ cần quay lại màn hình Đăng nhập, nhập MSSV và gõ mật khẩu mới (từ 6 ký tự) là hệ thống tự lưu và cho vào lớp luôn — không mất dữ liệu cũ.</p>
+          <button type="button" id="back-to-login-btn" class="btn btn-dark btn-full">← Quay lại đăng nhập</button>
         </div>
       </div>
     </div>
@@ -478,7 +449,7 @@
                 <input type="text" id="profile-hometown" placeholder="Ví dụ: Biên Hòa, Đồng Nai">
               </div>
               <div class="field">
-                <label for="profile-email">Gmail liên kết (dùng khi quên mật khẩu)</label>
+                <label for="profile-email">Email liên hệ</label>
                 <input type="email" id="profile-email" placeholder="Ví dụ: tenban@gmail.com">
               </div>
               <div>
@@ -508,13 +479,30 @@
                 <button type="submit" id="change-pass-btn" class="btn btn-dark">Cập nhật mật khẩu</button>
               </div>
             </form>
+
+            <div class="profile-theme-section">
+              <h2>Màu giao diện</h2>
+              <p class="field-hint">Chọn màu sắc yêu thích — tự động lưu cho tài khoản của bạn.</p>
+              <div id="theme-picker" class="theme-grid">
+                <button type="button" class="theme-swatch" data-theme-choice="default"><span class="swatch-dot" style="background:#9A7150"></span>Mặc định</button>
+                <button type="button" class="theme-swatch" data-theme-choice="red"><span class="swatch-dot" style="background:#B91C1C"></span>Đỏ</button>
+                <button type="button" class="theme-swatch" data-theme-choice="pink"><span class="swatch-dot" style="background:#BE185D"></span>Hồng</button>
+                <button type="button" class="theme-swatch" data-theme-choice="orange"><span class="swatch-dot" style="background:#C2410C"></span>Cam</button>
+                <button type="button" class="theme-swatch" data-theme-choice="green"><span class="swatch-dot" style="background:#15803D"></span>Lục</button>
+                <button type="button" class="theme-swatch" data-theme-choice="blue"><span class="swatch-dot" style="background:#1D4ED8"></span>Lam</button>
+                <button type="button" class="theme-swatch" data-theme-choice="indigo"><span class="swatch-dot" style="background:#4338CA"></span>Chàm</button>
+                <button type="button" class="theme-swatch" data-theme-choice="purple"><span class="swatch-dot" style="background:#7E22CE"></span>Tím</button>
+                <button type="button" class="theme-swatch" data-theme-choice="black"><span class="swatch-dot" style="background:#18181B"></span>Đen</button>
+                <button type="button" class="theme-swatch" data-theme-choice="white"><span class="swatch-dot" style="background:#FFFFFF;border:1px solid #94A3B8"></span>Trắng</button>
+              </div>
+            </div>
           </div>
         </div>
       </section>
     </main>
   </div>
 
-  <script src="data.js?v=20261226profile"></script>
-  <script src="app.js?v=20261226profile"></script>
+  <script src="data.js?v=20261226themes"></script>
+  <script src="app.js?v=20261226themes"></script>
 </body>
 </html>

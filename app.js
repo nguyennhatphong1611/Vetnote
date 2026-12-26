@@ -183,6 +183,7 @@
   }
 
   let lastCloudSyncAt = 0;
+  let lastProfileSaveAt = 0;
   async function syncUserStateFromSheets(user, force) {
     if (!user) return;
     const now = Date.now();
@@ -196,21 +197,23 @@
     });
     if (!res || res.status !== "ok") return;
 
-    // 0. Đồng bộ hồ sơ cá nhân (ảnh đại diện, ngày sinh, quê quán, Gmail)
-    if (res.profile) {
+    // 0. Đồng bộ hồ sơ cá nhân (bỏ qua nếu vừa bấm Lưu hồ sơ trong 15 giây để không ghi đè)
+    if (res.profile && Date.now() - lastProfileSaveAt > 15000) {
       const mergedUser = {
         ...state.currentUser,
         name: res.profile.name || state.currentUser.name,
         email: res.profile.email || "",
         dob: res.profile.dob || "",
         hometown: res.profile.hometown || "",
-        avatar: res.profile.avatar || ""
+        avatar: res.profile.avatar || "",
+        theme: res.profile.theme || state.currentUser.theme || "default"
       };
       state.currentUser = mergedUser;
       const users = readStore(STORAGE_KEYS.USERS, []);
       const nextUsers = users.map((u) => (u.mssv === mergedUser.mssv ? { ...u, ...mergedUser } : u));
       writeStore(STORAGE_KEYS.USERS, nextUsers);
       renderTopbarUser(mergedUser);
+      applyTheme(mergedUser.theme || "default");
     }
 
     // 1. Đồng bộ khóa học đã đăng ký
@@ -276,7 +279,7 @@
     }
 
     if (state.currentUser && state.currentUser.mssv === user.mssv) {
-      renderCurrentView();
+      renderCurrentView(true);
     }
   }
 
@@ -466,13 +469,8 @@
     const loginForm = document.getElementById("login-form");
     const regForm = document.getElementById("register-form");
     const forgotPanel = document.getElementById("forgot-panel");
-    const forgotStep1 = document.getElementById("forgot-step-1");
-    const forgotStep2 = document.getElementById("forgot-step-2");
     const loginErr = document.getElementById("login-error");
     const regErr = document.getElementById("register-error");
-    const forgotErr = document.getElementById("forgot-error");
-    const forgotInfo = document.getElementById("forgot-info");
-    const forgotStep2Err = document.getElementById("forgot-step2-error");
     const instCfg = window.VETNOTE_CONFIG.instructorAccount;
 
     function showAuthMode(mode) {
@@ -488,13 +486,6 @@
       forgotPanel.hidden = !isForgot;
       loginErr.hidden = true;
       regErr.hidden = true;
-      forgotErr.hidden = true;
-      forgotInfo.hidden = true;
-      forgotStep2Err.hidden = true;
-      if (isForgot) {
-        forgotStep1.hidden = false;
-        forgotStep2.hidden = true;
-      }
     }
 
     tabs.forEach((tab) => {
@@ -502,8 +493,6 @@
     });
 
     document.getElementById("open-forgot-btn").addEventListener("click", () => {
-      const curMssv = document.getElementById("login-mssv").value.trim();
-      if (curMssv) document.getElementById("forgot-mssv").value = curMssv;
       showAuthMode("forgot");
     });
 
@@ -588,7 +577,7 @@
       e.preventDefault();
       const name = document.getElementById("reg-name").value.trim();
       const mssv = document.getElementById("reg-mssv").value.trim();
-      const email = document.getElementById("reg-email").value.trim();
+      const email = "";
       const password = document.getElementById("reg-password").value;
       const confirmPass = document.getElementById("reg-password-confirm").value;
 
@@ -682,75 +671,7 @@
       startSession(newUser, true);
     });
 
-    // Quên mật khẩu - Bước 1: Gửi mã OTP về Gmail
-    document.getElementById("send-reset-code-btn").addEventListener("click", async () => {
-      const mssv = document.getElementById("forgot-mssv").value.trim();
-      forgotErr.hidden = true;
-      forgotInfo.hidden = true;
-      if (!mssv) {
-        forgotErr.textContent = "Vui lòng nhập MSSV của bạn.";
-        forgotErr.hidden = false;
-        return;
-      }
-      const btn = document.getElementById("send-reset-code-btn");
-      btn.disabled = true;
-      btn.textContent = "Đang gửi mã về Gmail...";
-      const res = await fetchSheetsGet({ action: "send_reset_code", mssv });
-      btn.disabled = false;
-      btn.textContent = "Gửi mã xác nhận về Gmail";
 
-      if (!res || res.status !== "ok") {
-        forgotErr.textContent = (res && res.message) || "Không thể gửi mã lúc này. Hãy thử lại sau.";
-        forgotErr.hidden = false;
-        return;
-      }
-
-      forgotInfo.textContent = `Đã gửi mã 6 số tới ${res.maskedEmail} (hiệu lực 10 phút). Kiểm tra hộp thư đến hoặc thư rác nhé.`;
-      forgotInfo.hidden = false;
-      forgotStep2.hidden = false;
-    });
-
-    // Quên mật khẩu - Bước 2: Nhập OTP + mật khẩu mới
-    forgotStep2.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      forgotStep2Err.hidden = true;
-      const mssv = document.getElementById("forgot-mssv").value.trim();
-      const code = document.getElementById("forgot-code").value.trim();
-      const newPass = document.getElementById("forgot-new-pass").value;
-      const confirmPass = document.getElementById("forgot-confirm-pass").value;
-
-      const pwErr = validateStrongPassword(newPass, mssv);
-      if (pwErr) {
-        forgotStep2Err.textContent = pwErr;
-        forgotStep2Err.hidden = false;
-        return;
-      }
-      if (newPass !== confirmPass) {
-        forgotStep2Err.textContent = "Mật khẩu xác nhận không khớp.";
-        forgotStep2Err.hidden = false;
-        return;
-      }
-
-      const btn = document.getElementById("confirm-reset-btn");
-      btn.disabled = true;
-      btn.textContent = "Đang cập nhật...";
-      const passwordHash = await hashPassword(newPass);
-      const res = await fetchSheetsGet({ action: "reset_password", mssv, code, passwordHash });
-      btn.disabled = false;
-      btn.textContent = "Đặt lại mật khẩu";
-
-      if (!res || res.status !== "ok") {
-        forgotStep2Err.textContent = (res && res.message) || "Không thể đặt lại mật khẩu.";
-        forgotStep2Err.hidden = false;
-        return;
-      }
-
-      forgotStep2.reset();
-      document.getElementById("login-mssv").value = mssv;
-      document.getElementById("login-password").value = "";
-      showAuthMode("login");
-      showToast("Đặt lại mật khẩu thành công! Hãy đăng nhập bằng mật khẩu mới.");
-    });
 
     document.getElementById("logout-btn").addEventListener("click", () => {
       stopExamTimer();
@@ -767,6 +688,7 @@
   function startSession(user, isFreshRegister) {
     state.currentUser = user;
     writeStore(STORAGE_KEYS.SESSION, { mssv: user.mssv });
+    applyTheme(user.theme || localStorage.getItem("vetnote_theme_v1") || "default");
 
     document.getElementById("auth-view").hidden = true;
     document.getElementById("app-shell").hidden = false;
@@ -875,7 +797,7 @@
     }
   }
 
-  function renderCurrentView() {
+  function renderCurrentView(fromBackgroundSync) {
     switch (state.currentPage) {
       case "home":
         renderHome();
@@ -893,7 +815,7 @@
         renderMyBookings();
         break;
       case "profile":
-        renderProfilePage();
+        renderProfilePage(!fromBackgroundSync);
         break;
       case "instructor":
         renderInstructorTabs();
@@ -1637,13 +1559,37 @@
               <td>${escapeHtml(u.mssv)}</td>
               <td>${formatDateTime(u.time)}</td>
               <td>
-                <button type="button" class="btn btn-outline btn-sm" data-delete-student="${idx}">Xóa tài khoản</button>
+                <div class="inline-actions">
+                  <button type="button" class="btn btn-dark btn-sm" data-unlock-student="${idx}">Mở khóa mật khẩu</button>
+                  <button type="button" class="btn btn-outline btn-sm" data-delete-student="${idx}">Xóa tài khoản</button>
+                </div>
               </td>
             </tr>`
             )
             .join("")}
         </tbody>
       </table>`;
+
+    wrap.querySelectorAll("[data-unlock-student]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const u = list[Number(btn.dataset.unlockStudent)];
+        if (!u) return;
+        const ok = window.confirm(
+          `Mở khóa mật khẩu cho "${u.name}" (MSSV: ${u.mssv})? Bạn ấy sẽ không bị mất dữ liệu, chỉ cần vào màn hình Đăng nhập và gõ mật khẩu mới là vào được ngay.`
+        );
+        if (!ok) return;
+        btn.disabled = true;
+        btn.textContent = "Đang mở khóa...";
+        await syncToGoogleSheets("unlock_password", {
+          mssv: u.mssv,
+          name: u.name,
+          accountId: u.accountId || ""
+        });
+        btn.disabled = false;
+        btn.textContent = "Đã mở khóa";
+        showToast(`Đã mở khóa mật khẩu cho ${u.name} (${u.mssv})`);
+      });
+    });
 
     wrap.querySelectorAll("[data-delete-student]").forEach((btn) => {
       btn.addEventListener("click", async () => {
@@ -1892,8 +1838,23 @@
     });
   }
 
+  function applyTheme(themeId) {
+    const valid = ["default", "red", "pink", "orange", "green", "blue", "indigo", "purple", "black", "white"];
+    const next = valid.includes(themeId) ? themeId : "default";
+    if (next === "default") {
+      document.documentElement.removeAttribute("data-theme");
+    } else {
+      document.documentElement.setAttribute("data-theme", next);
+    }
+    localStorage.setItem("vetnote_theme_v1", next);
+    document.querySelectorAll("#theme-picker [data-theme-choice]").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.themeChoice === next);
+    });
+  }
+
   function persistCurrentUserProfile(updates, toastMsg) {
     if (!state.currentUser) return;
+    lastProfileSaveAt = Date.now();
     const nextUser = { ...state.currentUser, ...updates };
     state.currentUser = nextUser;
     const users = readStore(STORAGE_KEYS.USERS, []);
@@ -1903,7 +1864,7 @@
       : [...users, nextUser];
     writeStore(STORAGE_KEYS.USERS, nextUsers);
     renderTopbarUser(nextUser);
-    renderProfilePage();
+    renderProfilePage(false);
     syncToGoogleSheets("update_profile", {
       name: nextUser.name,
       mssv: nextUser.mssv,
@@ -1913,23 +1874,27 @@
       email: nextUser.email || "",
       dob: nextUser.dob || "",
       hometown: nextUser.hometown || "",
-      avatar: nextUser.avatar || ""
+      avatar: nextUser.avatar || "",
+      theme: nextUser.theme || "default"
     });
     if (toastMsg) showToast(toastMsg);
   }
 
-  function renderProfilePage() {
+  function renderProfilePage(populateInputs = true) {
     const u = state.currentUser;
     if (!u) return;
     document.getElementById("profile-name").textContent = u.name || "—";
     document.getElementById("profile-mssv").textContent = u.mssv || "—";
     document.getElementById("profile-role").textContent = u.role === "instructor" ? "Giảng viên" : "Sinh viên";
-    document.getElementById("profile-dob").value = u.dob || "";
-    document.getElementById("profile-hometown").value = u.hometown || "";
-    document.getElementById("profile-email").value = u.email || "";
+    if (populateInputs) {
+      document.getElementById("profile-dob").value = u.dob || "";
+      document.getElementById("profile-hometown").value = u.hometown || "";
+      document.getElementById("profile-email").value = u.email || "";
+    }
     renderAvatarEl(document.getElementById("profile-avatar-preview"), u);
     const removeBtn = document.getElementById("profile-avatar-remove");
     if (removeBtn) removeBtn.hidden = !u.avatar;
+    applyTheme(u.theme || localStorage.getItem("vetnote_theme_v1") || "default");
   }
 
   function setupProfilePage() {
@@ -1938,6 +1903,14 @@
     const infoForm = document.getElementById("profile-info-form");
     const passForm = document.getElementById("change-password-form");
     const passErr = document.getElementById("change-pass-error");
+
+    document.querySelectorAll("#theme-picker [data-theme-choice]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const chosen = btn.dataset.themeChoice || "default";
+        applyTheme(chosen);
+        persistCurrentUserProfile({ theme: chosen }, "Đã đổi màu giao diện");
+      });
+    });
 
     if (avatarInput) {
       avatarInput.addEventListener("change", async () => {
@@ -2039,6 +2012,7 @@
 
   // ================= BOOTSTRAP =================
   function boot() {
+    applyTheme(localStorage.getItem("vetnote_theme_v1") || "default");
     initSeedData();
     setupAuth();
     setupNavigation();

@@ -23,7 +23,8 @@ var SINH_VIEN_HEADERS = [
   "Email",
   "NgaySinh",
   "QueQuan",
-  "AnhDaiDien"
+  "AnhDaiDien",
+  "GiaoDien"
 ];
 
 function ensureSinhVienHeaders(sheet) {
@@ -43,13 +44,6 @@ function ensureDatLichHeaders(sheet) {
   }
 }
 
-function maskEmail(email) {
-  var parts = String(email || "").split("@");
-  if (parts.length !== 2) return email;
-  var local = parts[0];
-  var shown = local.length <= 2 ? local.charAt(0) : local.slice(0, 2);
-  return shown + "***@" + parts[1];
-}
 
 function rowToUserObj(row) {
   return {
@@ -61,7 +55,8 @@ function rowToUserObj(row) {
     email: String(row[6] || "").trim(),
     dob: String(row[7] || "").trim(),
     hometown: String(row[8] || "").trim(),
-    avatar: String(row[9] || "").trim()
+    avatar: String(row[9] || "").trim(),
+    theme: String(row[10] || "default").trim() || "default"
   };
 }
 
@@ -153,73 +148,12 @@ function doGet(e) {
         }
       }
       if (cpRole === "instructor") {
-        sheetCp.appendRow([new Date().toISOString(), cpName, cpMssv, "instructor", "acc_instructor", cpNew, "", "", "", ""]);
+        sheetCp.appendRow([new Date().toISOString(), cpName, cpMssv, "instructor", "acc_instructor", cpNew, "", "", "", "", "default"]);
         return jsonOut({ status: "ok" });
       }
       return jsonOut({ status: "error", message: "Không tìm thấy tài khoản trên hệ thống." });
     }
 
-    if (action === "send_reset_code") {
-      var rstMssv = String(params.mssv || "").trim();
-      var sheetRst = ss.getSheetByName("SinhVien");
-      if (!sheetRst || !rstMssv) {
-        return jsonOut({ status: "error", message: "Không tìm thấy MSSV này trên hệ thống." });
-      }
-      ensureSinhVienHeaders(sheetRst);
-      var rRows = sheetRst.getDataRange().getValues();
-      var foundEmail = "";
-      var foundName = "";
-      var foundRow = -1;
-      for (var ri = rRows.length - 1; ri >= 1; ri--) {
-        if (String(rRows[ri][2] || "").trim() === rstMssv) {
-          foundRow = ri;
-          foundName = String(rRows[ri][1] || "").trim();
-          foundEmail = String(rRows[ri][6] || "").trim();
-          break;
-        }
-      }
-      if (foundRow === -1) {
-        return jsonOut({ status: "error", message: "Không tìm thấy tài khoản với MSSV này." });
-      }
-      if (!foundEmail || foundEmail.indexOf("@") === -1) {
-        return jsonOut({ status: "error", message: "Tài khoản này chưa liên kết Gmail. Hãy nhờ giảng viên hỗ trợ đặt lại." });
-      }
-      var code = String(Math.floor(100000 + Math.random() * 900000));
-      CacheService.getScriptCache().put("reset_" + rstMssv, code, 600);
-      MailApp.sendEmail({
-        to: foundEmail,
-        subject: "[VetNote] Mã xác nhận đặt lại mật khẩu",
-        body: "Xin chào " + (foundName || rstMssv) + ",\n\n" +
-          "Mã xác nhận đặt lại mật khẩu VetNote của bạn là: " + code + "\n" +
-          "Mã có hiệu lực trong 10 phút.\n\n" +
-          "Nếu bạn không yêu cầu đặt lại mật khẩu, hãy bỏ qua email này."
-      });
-      return jsonOut({ status: "ok", maskedEmail: maskEmail(foundEmail) });
-    }
-
-    if (action === "reset_password") {
-      var rpMssv = String(params.mssv || "").trim();
-      var rpCode = String(params.code || "").trim();
-      var rpHash = String(params.passwordHash || "").trim();
-      var cached = CacheService.getScriptCache().get("reset_" + rpMssv);
-      if (!cached || cached !== rpCode) {
-        return jsonOut({ status: "error", message: "Mã xác nhận không đúng hoặc đã hết hạn." });
-      }
-      var sheetRp = ss.getSheetByName("SinhVien");
-      if (!sheetRp) {
-        return jsonOut({ status: "error", message: "Không tìm thấy bảng dữ liệu." });
-      }
-      ensureSinhVienHeaders(sheetRp);
-      var rpRows = sheetRp.getDataRange().getValues();
-      for (var rpi = rpRows.length - 1; rpi >= 1; rpi--) {
-        if (String(rpRows[rpi][2] || "").trim() === rpMssv) {
-          sheetRp.getRange(rpi + 1, 6).setValue(rpHash);
-          CacheService.getScriptCache().remove("reset_" + rpMssv);
-          return jsonOut({ status: "ok" });
-        }
-      }
-      return jsonOut({ status: "error", message: "Không tìm thấy tài khoản với MSSV này." });
-    }
 
     if (action === "check_user") {
       var targetMssv = String(params.mssv || "").trim();
@@ -401,7 +335,8 @@ function doPost(e) {
         p.email || "",
         p.dob || "",
         p.hometown || "",
-        p.avatar || ""
+        p.avatar || "",
+        p.theme || "default"
       ]);
     } else if (type === "update_profile") {
       var sheetProf = getOrCreateSheet(ss, "SinhVien", SINH_VIEN_HEADERS);
@@ -416,11 +351,12 @@ function doPost(e) {
         }
       }
       if (foundProfRow !== -1) {
-        sheetProf.getRange(foundProfRow, 7, 1, 4).setValues([[
+        sheetProf.getRange(foundProfRow, 7, 1, 5).setValues([[
           p.email || "",
           p.dob || "",
           p.hometown || "",
-          p.avatar || ""
+          p.avatar || "",
+          p.theme || "default"
         ]]);
       } else if (targetPMssv) {
         sheetProf.appendRow([
@@ -433,9 +369,24 @@ function doPost(e) {
           p.email || "",
           p.dob || "",
           p.hometown || "",
-          p.avatar || ""
+          p.avatar || "",
+          p.theme || "default"
         ]);
       }
+    } else if (type === "unlock_password") {
+      var sheetUnlock = ss.getSheetByName("SinhVien");
+      if (sheetUnlock) {
+        ensureSinhVienHeaders(sheetUnlock);
+        var uVals = sheetUnlock.getDataRange().getValues();
+        var uMssv = String(p.mssv || "").trim();
+        for (var ui = uVals.length - 1; ui >= 1; ui--) {
+          if (String(uVals[ui][2] || "").trim() === uMssv) {
+            sheetUnlock.getRange(ui + 1, 6).setValue("");
+            break;
+          }
+        }
+      }
+      return jsonOut({ status: "ok", type: type });
     } else if (type === "delete_user") {
       var sheetDel = ss.getSheetByName("SinhVien");
       var deletedCount = 0;
