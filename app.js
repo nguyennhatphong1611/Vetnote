@@ -50,9 +50,10 @@
   }
 
   function getSheetsUrl() {
+    const cfgUrl = (window.VETNOTE_CONFIG && window.VETNOTE_CONFIG.googleSheetsWebAppUrl) || "";
+    if (cfgUrl && cfgUrl.trim()) return cfgUrl.trim();
     const saved = localStorage.getItem(STORAGE_KEYS.SHEETS_URL);
-    if (saved && saved.trim()) return saved.trim();
-    return (window.VETNOTE_CONFIG && window.VETNOTE_CONFIG.googleSheetsWebAppUrl) || "";
+    return (saved && saved.trim()) || "";
   }
 
   function initSeedData() {
@@ -101,12 +102,17 @@
     const url = getSheetsUrl();
     if (!url) return null;
     try {
-      const qs = new URLSearchParams(params).toString();
+      const qs = new URLSearchParams({ ...params, _t: String(Date.now()) }).toString();
       const sep = url.includes("?") ? "&" : "?";
-      const res = await fetch(`${url}${sep}${qs}`, { method: "GET", redirect: "follow" });
+      const res = await fetch(`${url}${sep}${qs}`, {
+        method: "GET",
+        redirect: "follow",
+        cache: "no-store"
+      });
       const text = await res.text();
       return JSON.parse(text);
-    } catch {
+    } catch (err) {
+      console.warn("[VetNote] Lỗi đọc Google Sheets:", err);
       return null;
     }
   }
@@ -178,7 +184,7 @@
   async function syncUserStateFromSheets(user, force) {
     if (!user) return;
     const now = Date.now();
-    if (!force && now - lastCloudSyncAt < 10000) return;
+    if (!force && now - lastCloudSyncAt < 2500) return;
     lastCloudSyncAt = now;
 
     const res = await fetchSheetsGet({
@@ -514,9 +520,21 @@
 
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible" && state.currentUser) {
+      syncUserStateFromSheets(state.currentUser, true);
+    }
+  });
+
+  window.addEventListener("focus", () => {
+    if (state.currentUser) {
       syncUserStateFromSheets(state.currentUser, false);
     }
   });
+
+  setInterval(() => {
+    if (document.visibilityState === "visible" && state.currentUser && state.currentPage !== "exam-runner") {
+      syncUserStateFromSheets(state.currentUser, false);
+    }
+  }, 12000);
 
   // ================= NAVIGATION =================
   function setupNavigation() {
@@ -586,6 +604,9 @@
 
     renderCurrentView();
     window.scrollTo({ top: 0, behavior: "smooth" });
+    if (state.currentUser && page !== "exam-runner") {
+      syncUserStateFromSheets(state.currentUser, false);
+    }
   }
 
   function renderCurrentView() {
