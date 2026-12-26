@@ -13,9 +13,24 @@ function jsonOut(obj) {
   );
 }
 
+var SINH_VIEN_HEADERS = [
+  "ThoiGian",
+  "HoTen",
+  "MSSV",
+  "VaiTro",
+  "AccountId",
+  "MatKhauHash",
+  "Email",
+  "NgaySinh",
+  "QueQuan",
+  "AnhDaiDien"
+];
+
 function ensureSinhVienHeaders(sheet) {
-  if (sheet.getLastColumn() < 5 || !sheet.getRange(1, 5).getValue()) {
-    sheet.getRange(1, 5).setValue("AccountId");
+  for (var col = 1; col <= SINH_VIEN_HEADERS.length; col++) {
+    if (sheet.getLastColumn() < col || !sheet.getRange(1, col).getValue()) {
+      sheet.getRange(1, col).setValue(SINH_VIEN_HEADERS[col - 1]);
+    }
   }
 }
 
@@ -28,6 +43,28 @@ function ensureDatLichHeaders(sheet) {
   }
 }
 
+function maskEmail(email) {
+  var parts = String(email || "").split("@");
+  if (parts.length !== 2) return email;
+  var local = parts[0];
+  var shown = local.length <= 2 ? local.charAt(0) : local.slice(0, 2);
+  return shown + "***@" + parts[1];
+}
+
+function rowToUserObj(row) {
+  return {
+    createdAt: String(row[0] || ""),
+    name: String(row[1] || "").trim(),
+    mssv: String(row[2] || "").trim(),
+    role: String(row[3] || "student").trim() || "student",
+    accountId: String(row[4] || "").trim(),
+    email: String(row[6] || "").trim(),
+    dob: String(row[7] || "").trim(),
+    hometown: String(row[8] || "").trim(),
+    avatar: String(row[9] || "").trim()
+  };
+}
+
 function doGet(e) {
   try {
     var ss = getTargetSpreadsheet();
@@ -35,7 +72,7 @@ function doGet(e) {
     var action = params.action || "status";
 
     if (action === "list_users") {
-      var sheet = getOrCreateSheet(ss, "SinhVien", ["ThoiGian", "HoTen", "MSSV", "VaiTro", "AccountId"]);
+      var sheet = getOrCreateSheet(ss, "SinhVien", SINH_VIEN_HEADERS);
       ensureSinhVienHeaders(sheet);
       var rows = sheet.getDataRange().getValues();
       var users = [];
@@ -43,14 +80,16 @@ function doGet(e) {
         var r = rows[i];
         var name = String(r[1] || "").trim();
         var mssv = String(r[2] || "").trim();
-        if (!name && !mssv) continue;
+        var role = String(r[3] || "student").trim();
+        if ((!name && !mssv) || role === "instructor") continue;
         users.push({
           row: i + 1,
           time: String(r[0] || ""),
           name: name,
           mssv: mssv,
-          role: String(r[3] || "student"),
-          accountId: String(r[4] || "")
+          role: role,
+          accountId: String(r[4] || ""),
+          email: String(r[6] || "").trim()
         });
       }
       return jsonOut({ status: "ok", users: users });
@@ -58,28 +97,128 @@ function doGet(e) {
 
     if (action === "login") {
       var loginMssv = String(params.mssv || "").trim();
+      var loginHash = String(params.passwordHash || "").trim();
       var sheetLogin = ss.getSheetByName("SinhVien");
-      if (!sheetLogin || !loginMssv) {
+      if (!sheetLogin || !loginMssv || !loginHash) {
         return jsonOut({ status: "ok", found: false });
       }
+      ensureSinhVienHeaders(sheetLogin);
       var lRows = sheetLogin.getDataRange().getValues();
       for (var li = lRows.length - 1; li >= 1; li--) {
         var rMssv = String(lRows[li][2] || "").trim();
         if (rMssv === loginMssv) {
-          return jsonOut({
-            status: "ok",
-            found: true,
-            user: {
-              name: String(lRows[li][1] || "").trim(),
-              mssv: rMssv,
-              role: String(lRows[li][3] || "student"),
-              accountId: String(lRows[li][4] || ""),
-              createdAt: String(lRows[li][0] || "")
-            }
-          });
+          var rHash = String(lRows[li][5] || "").trim();
+          if (!rHash) {
+            sheetLogin.getRange(li + 1, 6).setValue(loginHash);
+            return jsonOut({
+              status: "ok",
+              found: true,
+              firstPasswordSet: true,
+              user: rowToUserObj(lRows[li])
+            });
+          }
+          if (rHash === loginHash) {
+            return jsonOut({
+              status: "ok",
+              found: true,
+              user: rowToUserObj(lRows[li])
+            });
+          }
+          return jsonOut({ status: "ok", found: false, wrongPassword: true });
         }
       }
       return jsonOut({ status: "ok", found: false });
+    }
+
+    if (action === "change_password") {
+      var cpMssv = String(params.mssv || "").trim();
+      var cpOld = String(params.oldHash || "").trim();
+      var cpNew = String(params.newHash || "").trim();
+      var cpName = String(params.name || "").trim();
+      var cpRole = String(params.role || "student").trim();
+      if (!cpMssv || !cpNew) {
+        return jsonOut({ status: "error", message: "Thiếu thông tin đổi mật khẩu." });
+      }
+      var sheetCp = getOrCreateSheet(ss, "SinhVien", SINH_VIEN_HEADERS);
+      ensureSinhVienHeaders(sheetCp);
+      var cpRows = sheetCp.getDataRange().getValues();
+      for (var ci = cpRows.length - 1; ci >= 1; ci--) {
+        if (String(cpRows[ci][2] || "").trim() === cpMssv) {
+          var curHash = String(cpRows[ci][5] || "").trim();
+          if (curHash && curHash !== cpOld) {
+            return jsonOut({ status: "error", message: "Mật khẩu cũ không chính xác." });
+          }
+          sheetCp.getRange(ci + 1, 6).setValue(cpNew);
+          return jsonOut({ status: "ok" });
+        }
+      }
+      if (cpRole === "instructor") {
+        sheetCp.appendRow([new Date().toISOString(), cpName, cpMssv, "instructor", "acc_instructor", cpNew, "", "", "", ""]);
+        return jsonOut({ status: "ok" });
+      }
+      return jsonOut({ status: "error", message: "Không tìm thấy tài khoản trên hệ thống." });
+    }
+
+    if (action === "send_reset_code") {
+      var rstMssv = String(params.mssv || "").trim();
+      var sheetRst = ss.getSheetByName("SinhVien");
+      if (!sheetRst || !rstMssv) {
+        return jsonOut({ status: "error", message: "Không tìm thấy MSSV này trên hệ thống." });
+      }
+      ensureSinhVienHeaders(sheetRst);
+      var rRows = sheetRst.getDataRange().getValues();
+      var foundEmail = "";
+      var foundName = "";
+      var foundRow = -1;
+      for (var ri = rRows.length - 1; ri >= 1; ri--) {
+        if (String(rRows[ri][2] || "").trim() === rstMssv) {
+          foundRow = ri;
+          foundName = String(rRows[ri][1] || "").trim();
+          foundEmail = String(rRows[ri][6] || "").trim();
+          break;
+        }
+      }
+      if (foundRow === -1) {
+        return jsonOut({ status: "error", message: "Không tìm thấy tài khoản với MSSV này." });
+      }
+      if (!foundEmail || foundEmail.indexOf("@") === -1) {
+        return jsonOut({ status: "error", message: "Tài khoản này chưa liên kết Gmail. Hãy nhờ giảng viên hỗ trợ đặt lại." });
+      }
+      var code = String(Math.floor(100000 + Math.random() * 900000));
+      CacheService.getScriptCache().put("reset_" + rstMssv, code, 600);
+      MailApp.sendEmail({
+        to: foundEmail,
+        subject: "[VetNote] Mã xác nhận đặt lại mật khẩu",
+        body: "Xin chào " + (foundName || rstMssv) + ",\n\n" +
+          "Mã xác nhận đặt lại mật khẩu VetNote của bạn là: " + code + "\n" +
+          "Mã có hiệu lực trong 10 phút.\n\n" +
+          "Nếu bạn không yêu cầu đặt lại mật khẩu, hãy bỏ qua email này."
+      });
+      return jsonOut({ status: "ok", maskedEmail: maskEmail(foundEmail) });
+    }
+
+    if (action === "reset_password") {
+      var rpMssv = String(params.mssv || "").trim();
+      var rpCode = String(params.code || "").trim();
+      var rpHash = String(params.passwordHash || "").trim();
+      var cached = CacheService.getScriptCache().get("reset_" + rpMssv);
+      if (!cached || cached !== rpCode) {
+        return jsonOut({ status: "error", message: "Mã xác nhận không đúng hoặc đã hết hạn." });
+      }
+      var sheetRp = ss.getSheetByName("SinhVien");
+      if (!sheetRp) {
+        return jsonOut({ status: "error", message: "Không tìm thấy bảng dữ liệu." });
+      }
+      ensureSinhVienHeaders(sheetRp);
+      var rpRows = sheetRp.getDataRange().getValues();
+      for (var rpi = rpRows.length - 1; rpi >= 1; rpi--) {
+        if (String(rpRows[rpi][2] || "").trim() === rpMssv) {
+          sheetRp.getRange(rpi + 1, 6).setValue(rpHash);
+          CacheService.getScriptCache().remove("reset_" + rpMssv);
+          return jsonOut({ status: "ok" });
+        }
+      }
+      return jsonOut({ status: "error", message: "Không tìm thấy tài khoản với MSSV này." });
     }
 
     if (action === "check_user") {
@@ -100,18 +239,24 @@ function doGet(e) {
 
         if (targetAccId && rowAccId) {
           if (rowAccId === targetAccId) {
-            foundUser = { name: rowNameRaw, mssv: rowMssv };
+            foundUser = rowToUserObj(dataRows[j]);
             break;
           }
         } else if (targetMssv && rowMssv === targetMssv) {
           if (!targetName || rowName === targetName) {
-            foundUser = { name: rowNameRaw, mssv: rowMssv };
+            foundUser = rowToUserObj(dataRows[j]);
             break;
           }
         }
       }
       if (foundUser) {
-        return jsonOut({ status: "ok", exists: true, name: foundUser.name, mssv: foundUser.mssv });
+        return jsonOut({
+          status: "ok",
+          exists: true,
+          name: foundUser.name,
+          mssv: foundUser.mssv,
+          profile: foundUser
+        });
       }
       return jsonOut({ status: "ok", exists: false });
     }
@@ -121,7 +266,18 @@ function doGet(e) {
       var syncRole = String(params.role || "student").trim();
       var isInst = (syncRole === "instructor");
 
-      // 1. Enrollments (latest status per course for this MSSV)
+      var profile = null;
+      var sheetProfile = ss.getSheetByName("SinhVien");
+      if (sheetProfile && syncMssv) {
+        var pRows = sheetProfile.getDataRange().getValues();
+        for (var pi = pRows.length - 1; pi >= 1; pi--) {
+          if (String(pRows[pi][2] || "").trim() === syncMssv) {
+            profile = rowToUserObj(pRows[pi]);
+            break;
+          }
+        }
+      }
+
       var enrollMap = {};
       var sheetEnroll = ss.getSheetByName("DangKyMon");
       if (sheetEnroll && syncMssv) {
@@ -140,7 +296,6 @@ function doGet(e) {
         if (enrollMap[key]) enrollments.push(key);
       }
 
-      // 2. Exam attempts
       var attempts = [];
       var sheetScore = ss.getSheetByName("DiemThi");
       if (sheetScore) {
@@ -163,7 +318,6 @@ function doGet(e) {
         }
       }
 
-      // 3. Bookings
       var bookings = [];
       var sheetBook = ss.getSheetByName("DatLichHoc");
       if (sheetBook) {
@@ -188,7 +342,6 @@ function doGet(e) {
         }
       }
 
-      // 4. Announcements
       var announcements = [];
       var sheetNotice = ss.getSheetByName("ThongBao");
       if (sheetNotice) {
@@ -208,6 +361,7 @@ function doGet(e) {
 
       return jsonOut({
         status: "ok",
+        profile: profile,
         enrollments: enrollments,
         attempts: attempts,
         bookings: bookings,
@@ -235,9 +389,53 @@ function doPost(e) {
     var time = data.timestamp || new Date().toISOString();
 
     if (type === "register") {
-      var sheet = getOrCreateSheet(ss, "SinhVien", ["ThoiGian", "HoTen", "MSSV", "VaiTro", "AccountId"]);
+      var sheet = getOrCreateSheet(ss, "SinhVien", SINH_VIEN_HEADERS);
       ensureSinhVienHeaders(sheet);
-      sheet.appendRow([time, p.name || "", p.mssv || "", p.role || "student", p.accountId || ""]);
+      sheet.appendRow([
+        time,
+        p.name || "",
+        p.mssv || "",
+        p.role || "student",
+        p.accountId || "",
+        p.passwordHash || "",
+        p.email || "",
+        p.dob || "",
+        p.hometown || "",
+        p.avatar || ""
+      ]);
+    } else if (type === "update_profile") {
+      var sheetProf = getOrCreateSheet(ss, "SinhVien", SINH_VIEN_HEADERS);
+      ensureSinhVienHeaders(sheetProf);
+      var targetPMssv = String(p.mssv || "").trim();
+      var pVals = sheetProf.getDataRange().getValues();
+      var foundProfRow = -1;
+      for (var u = pVals.length - 1; u >= 1; u--) {
+        if (String(pVals[u][2] || "").trim() === targetPMssv) {
+          foundProfRow = u + 1;
+          break;
+        }
+      }
+      if (foundProfRow !== -1) {
+        sheetProf.getRange(foundProfRow, 7, 1, 4).setValues([[
+          p.email || "",
+          p.dob || "",
+          p.hometown || "",
+          p.avatar || ""
+        ]]);
+      } else if (targetPMssv) {
+        sheetProf.appendRow([
+          time,
+          p.name || "",
+          targetPMssv,
+          p.role || "student",
+          p.accountId || "",
+          p.passwordHash || "",
+          p.email || "",
+          p.dob || "",
+          p.hometown || "",
+          p.avatar || ""
+        ]);
+      }
     } else if (type === "delete_user") {
       var sheetDel = ss.getSheetByName("SinhVien");
       var deletedCount = 0;

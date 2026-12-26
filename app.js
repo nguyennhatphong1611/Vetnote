@@ -196,6 +196,23 @@
     });
     if (!res || res.status !== "ok") return;
 
+    // 0. Đồng bộ hồ sơ cá nhân (ảnh đại diện, ngày sinh, quê quán, Gmail)
+    if (res.profile) {
+      const mergedUser = {
+        ...state.currentUser,
+        name: res.profile.name || state.currentUser.name,
+        email: res.profile.email || "",
+        dob: res.profile.dob || "",
+        hometown: res.profile.hometown || "",
+        avatar: res.profile.avatar || ""
+      };
+      state.currentUser = mergedUser;
+      const users = readStore(STORAGE_KEYS.USERS, []);
+      const nextUsers = users.map((u) => (u.mssv === mergedUser.mssv ? { ...u, ...mergedUser } : u));
+      writeStore(STORAGE_KEYS.USERS, nextUsers);
+      renderTopbarUser(mergedUser);
+    }
+
     // 1. Đồng bộ khóa học đã đăng ký
     if (Array.isArray(res.enrollments)) {
       const courses = window.VETNOTE_COURSES || [];
@@ -373,97 +390,192 @@
     renderCurrentView();
   }
 
+  // ================= PASSWORD HASHING & VALIDATION =================
+  async function hashPassword(plain) {
+    const text = `vetnote_v1::${String(plain || "")}`;
+    if (window.crypto && window.crypto.subtle) {
+      const buf = new TextEncoder().encode(text);
+      const digest = await window.crypto.subtle.digest("SHA-256", buf);
+      const hex = Array.from(new Uint8Array(digest))
+        .map((b) => b.toString(16).padStart(2, "0"))
+        .join("");
+      return `sha256:${hex}`;
+    }
+    let h1 = 0xdeadbeef ^ text.length;
+    let h2 = 0x41c6ce57 ^ text.length;
+    for (let i = 0; i < text.length; i++) {
+      const ch = text.charCodeAt(i);
+      h1 = Math.imul(h1 ^ ch, 2654435761);
+      h2 = Math.imul(h2 ^ ch, 1597334677);
+    }
+    h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+    h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+    return `sha256:${(h2 >>> 0).toString(16).padStart(8, "0")}${(h1 >>> 0).toString(16).padStart(8, "0")}`;
+  }
+
+  function validateStrongPassword(pw, mssv) {
+    const val = String(pw || "");
+    if (val.length < 6) {
+      return "Mật khẩu phải có ít nhất 6 ký tự.";
+    }
+    const lower = val.toLowerCase();
+    const weakList = [
+      "123456",
+      "1234567",
+      "12345678",
+      "123456789",
+      "111111",
+      "000000",
+      "654321",
+      "password",
+      "qwerty",
+      "abc123",
+      "123123"
+    ];
+    if (weakList.includes(lower) || (mssv && lower === String(mssv).trim().toLowerCase())) {
+      return "Mật khẩu quá dễ đoán (dễ bị trình duyệt cảnh báo). Hãy đặt mật khẩu riêng có cả chữ và số.";
+    }
+    return null;
+  }
+
+  function getUserInitials(name) {
+    const parts = String(name || "U").trim().split(/\s+/);
+    return (parts[parts.length - 1] || "U").charAt(0).toUpperCase();
+  }
+
+  function renderAvatarEl(el, user) {
+    if (!el || !user) return;
+    if (user.avatar) {
+      el.innerHTML = `<img src="${escapeHtml(user.avatar)}" alt="${escapeHtml(user.name)}">`;
+    } else {
+      el.textContent = getUserInitials(user.name);
+    }
+  }
+
+  function renderTopbarUser(user) {
+    if (!user) return;
+    document.getElementById("user-display").textContent = `${user.name}, ${user.mssv}`;
+    document.getElementById("home-greeting").textContent = `Xin chào, ${user.name}`;
+    renderAvatarEl(document.getElementById("topbar-avatar"), user);
+  }
+
   // ================= AUTH =================
   function setupAuth() {
     const tabs = document.querySelectorAll("[data-auth-tab]");
+    const tabsWrap = document.querySelector(".auth-tabs");
     const loginForm = document.getElementById("login-form");
     const regForm = document.getElementById("register-form");
+    const forgotPanel = document.getElementById("forgot-panel");
+    const forgotStep1 = document.getElementById("forgot-step-1");
+    const forgotStep2 = document.getElementById("forgot-step-2");
     const loginErr = document.getElementById("login-error");
     const regErr = document.getElementById("register-error");
-    const loginMssvInput = document.getElementById("login-mssv");
-    const loginPassWrap = document.getElementById("login-password-wrap");
-    const loginPassInput = document.getElementById("login-password");
+    const forgotErr = document.getElementById("forgot-error");
+    const forgotInfo = document.getElementById("forgot-info");
+    const forgotStep2Err = document.getElementById("forgot-step2-error");
     const instCfg = window.VETNOTE_CONFIG.instructorAccount;
 
-    function syncInstructorPasswordVisibility() {
-      const isInst = loginMssvInput.value.trim() === instCfg.mssv;
-      loginPassWrap.hidden = !isInst;
-      loginPassInput.required = isInst;
-      if (!isInst) loginPassInput.value = "";
+    function showAuthMode(mode) {
+      const isForgot = mode === "forgot";
+      if (tabsWrap) tabsWrap.hidden = isForgot;
+      tabs.forEach((t) => {
+        const active = t.dataset.authTab === mode;
+        t.classList.toggle("active", active);
+        t.setAttribute("aria-selected", String(active));
+      });
+      loginForm.hidden = mode !== "login";
+      regForm.hidden = mode !== "register";
+      forgotPanel.hidden = !isForgot;
+      loginErr.hidden = true;
+      regErr.hidden = true;
+      forgotErr.hidden = true;
+      forgotInfo.hidden = true;
+      forgotStep2Err.hidden = true;
+      if (isForgot) {
+        forgotStep1.hidden = false;
+        forgotStep2.hidden = true;
+      }
     }
 
-    loginMssvInput.addEventListener("input", syncInstructorPasswordVisibility);
-
     tabs.forEach((tab) => {
-      tab.addEventListener("click", () => {
-        const mode = tab.dataset.authTab;
-        tabs.forEach((t) => {
-          const active = t.dataset.authTab === mode;
-          t.classList.toggle("active", active);
-          t.setAttribute("aria-selected", String(active));
-        });
-        loginForm.hidden = mode !== "login";
-        regForm.hidden = mode !== "register";
-        loginErr.hidden = true;
-        regErr.hidden = true;
-      });
+      tab.addEventListener("click", () => showAuthMode(tab.dataset.authTab));
+    });
+
+    document.getElementById("open-forgot-btn").addEventListener("click", () => {
+      const curMssv = document.getElementById("login-mssv").value.trim();
+      if (curMssv) document.getElementById("forgot-mssv").value = curMssv;
+      showAuthMode("forgot");
+    });
+
+    document.getElementById("back-to-login-btn").addEventListener("click", () => {
+      showAuthMode("login");
     });
 
     loginForm.addEventListener("submit", async (e) => {
       e.preventDefault();
-      const mssv = loginMssvInput.value.trim();
-      const password = loginPassInput.value;
-      const users = readStore(STORAGE_KEYS.USERS, []);
+      const mssv = document.getElementById("login-mssv").value.trim();
+      const password = document.getElementById("login-password").value;
+      if (!mssv || !password) return;
 
-      // Tài khoản giảng viên vẫn yêu cầu mật khẩu
-      if (mssv === instCfg.mssv) {
-        syncInstructorPasswordVisibility();
-        if (password !== instCfg.password) {
-          loginErr.textContent = "Sai mật khẩu giảng viên. Vui lòng kiểm tra lại.";
-          loginErr.hidden = false;
-          return;
-        }
-        const instUser = users.find((u) => u.mssv === instCfg.mssv) || {
-          name: instCfg.name,
-          mssv: instCfg.mssv,
-          role: "instructor",
-          createdAt: new Date().toISOString()
-        };
-        loginErr.hidden = true;
-        startSession(instUser);
-        return;
+      const submitBtn = loginForm.querySelector('button[type="submit"]');
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = "Đang kiểm tra...";
       }
 
-      // Sinh viên đăng nhập chỉ bằng MSSV (không cần mật khẩu)
-      let found = users.find((u) => u.mssv === mssv && u.role !== "instructor");
+      const passwordHash = await hashPassword(password);
+      const users = readStore(STORAGE_KEYS.USERS, []);
+      let found = null;
 
-      if (!found) {
-        const submitBtn = loginForm.querySelector('button[type="submit"]');
-        if (submitBtn) {
-          submitBtn.disabled = true;
-          submitBtn.textContent = "Đang kiểm tra...";
+      const remote = await fetchSheetsGet({ action: "login", mssv, passwordHash });
+
+      if (remote && remote.status === "ok" && remote.found && remote.user) {
+        found = {
+          accountId: remote.user.accountId || "",
+          name: remote.user.name,
+          mssv: remote.user.mssv,
+          passwordHash,
+          role: remote.user.role || (mssv === instCfg.mssv ? "instructor" : "student"),
+          email: remote.user.email || "",
+          dob: remote.user.dob || "",
+          hometown: remote.user.hometown || "",
+          avatar: remote.user.avatar || "",
+          createdAt: remote.user.createdAt || new Date().toISOString()
+        };
+        const nextUsers = users.filter((u) => u.mssv !== found.mssv);
+        nextUsers.push(found);
+        writeStore(STORAGE_KEYS.USERS, nextUsers);
+        if (remote.firstPasswordSet) {
+          showToast("Đã thiết lập mật khẩu bảo mật mới cho tài khoản của bạn");
         }
-        const remote = await fetchSheetsGet({ action: "login", mssv });
-        if (submitBtn) {
-          submitBtn.disabled = false;
-          submitBtn.textContent = "Vào lớp học";
-        }
-        if (remote && remote.status === "ok" && remote.found && remote.user) {
+      } else if (mssv === instCfg.mssv && (!remote || !remote.wrongPassword)) {
+        if (password === instCfg.password) {
+          const existingInst = users.find((u) => u.mssv === instCfg.mssv);
           found = {
-            accountId: remote.user.accountId || "",
-            name: remote.user.name,
-            mssv: remote.user.mssv,
-            role: remote.user.role || "student",
-            createdAt: remote.user.createdAt || new Date().toISOString()
+            ...(existingInst || {}),
+            name: instCfg.name,
+            mssv: instCfg.mssv,
+            passwordHash,
+            role: "instructor",
+            createdAt: (existingInst && existingInst.createdAt) || new Date().toISOString()
           };
           const nextUsers = users.filter((u) => u.mssv !== found.mssv);
           nextUsers.push(found);
           writeStore(STORAGE_KEYS.USERS, nextUsers);
         }
+      } else if (!remote) {
+        found = users.find(
+          (u) => u.mssv === mssv && (u.passwordHash === passwordHash || u.password === password)
+        );
+      }
+
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Vào lớp học";
       }
 
       if (!found) {
-        loginErr.textContent = "Chưa tìm thấy MSSV này. Bạn hãy chuyển sang tab Đăng ký để tạo tài khoản.";
+        loginErr.textContent = "Sai MSSV hoặc mật khẩu. Vui lòng kiểm tra lại (hoặc bấm Quên mật khẩu).";
         loginErr.hidden = false;
         return;
       }
@@ -476,6 +588,9 @@
       e.preventDefault();
       const name = document.getElementById("reg-name").value.trim();
       const mssv = document.getElementById("reg-mssv").value.trim();
+      const email = document.getElementById("reg-email").value.trim();
+      const password = document.getElementById("reg-password").value;
+      const confirmPass = document.getElementById("reg-password-confirm").value;
 
       if (!name || !mssv) {
         regErr.textContent = "Vui lòng nhập đầy đủ Họ tên và MSSV.";
@@ -485,6 +600,19 @@
 
       if (mssv === instCfg.mssv) {
         regErr.textContent = "MSSV này thuộc tài khoản giảng viên. Hãy chuyển sang tab Đăng nhập.";
+        regErr.hidden = false;
+        return;
+      }
+
+      const pwErr = validateStrongPassword(password, mssv);
+      if (pwErr) {
+        regErr.textContent = pwErr;
+        regErr.hidden = false;
+        return;
+      }
+
+      if (password !== confirmPass) {
+        regErr.textContent = "Mật khẩu xác nhận không khớp. Vui lòng nhập lại.";
         regErr.hidden = false;
         return;
       }
@@ -510,7 +638,7 @@
       }
 
       if (check && check.status === "ok" && check.exists === true) {
-        regErr.textContent = "MSSV này đã có tài khoản. Hãy chuyển sang tab Đăng nhập và nhập MSSV để vào lớp.";
+        regErr.textContent = "MSSV này đã có tài khoản. Hãy chuyển sang tab Đăng nhập.";
         regErr.hidden = false;
         return;
       }
@@ -524,21 +652,104 @@
         return;
       }
 
+      const passwordHash = await hashPassword(password);
       const accountId = `acc_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
       const newUser = {
         accountId,
         name,
         mssv,
+        passwordHash,
+        email,
+        dob: "",
+        hometown: "",
+        avatar: "",
         role: "student",
         createdAt: new Date().toISOString()
       };
       users.push(newUser);
       writeStore(STORAGE_KEYS.USERS, users);
-      syncToGoogleSheets("register", { name, mssv, role: "student", accountId });
+      syncToGoogleSheets("register", {
+        name,
+        mssv,
+        role: "student",
+        accountId,
+        passwordHash,
+        email
+      });
 
       regErr.hidden = true;
       showToast("Tạo tài khoản thành công");
       startSession(newUser, true);
+    });
+
+    // Quên mật khẩu - Bước 1: Gửi mã OTP về Gmail
+    document.getElementById("send-reset-code-btn").addEventListener("click", async () => {
+      const mssv = document.getElementById("forgot-mssv").value.trim();
+      forgotErr.hidden = true;
+      forgotInfo.hidden = true;
+      if (!mssv) {
+        forgotErr.textContent = "Vui lòng nhập MSSV của bạn.";
+        forgotErr.hidden = false;
+        return;
+      }
+      const btn = document.getElementById("send-reset-code-btn");
+      btn.disabled = true;
+      btn.textContent = "Đang gửi mã về Gmail...";
+      const res = await fetchSheetsGet({ action: "send_reset_code", mssv });
+      btn.disabled = false;
+      btn.textContent = "Gửi mã xác nhận về Gmail";
+
+      if (!res || res.status !== "ok") {
+        forgotErr.textContent = (res && res.message) || "Không thể gửi mã lúc này. Hãy thử lại sau.";
+        forgotErr.hidden = false;
+        return;
+      }
+
+      forgotInfo.textContent = `Đã gửi mã 6 số tới ${res.maskedEmail} (hiệu lực 10 phút). Kiểm tra hộp thư đến hoặc thư rác nhé.`;
+      forgotInfo.hidden = false;
+      forgotStep2.hidden = false;
+    });
+
+    // Quên mật khẩu - Bước 2: Nhập OTP + mật khẩu mới
+    forgotStep2.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      forgotStep2Err.hidden = true;
+      const mssv = document.getElementById("forgot-mssv").value.trim();
+      const code = document.getElementById("forgot-code").value.trim();
+      const newPass = document.getElementById("forgot-new-pass").value;
+      const confirmPass = document.getElementById("forgot-confirm-pass").value;
+
+      const pwErr = validateStrongPassword(newPass, mssv);
+      if (pwErr) {
+        forgotStep2Err.textContent = pwErr;
+        forgotStep2Err.hidden = false;
+        return;
+      }
+      if (newPass !== confirmPass) {
+        forgotStep2Err.textContent = "Mật khẩu xác nhận không khớp.";
+        forgotStep2Err.hidden = false;
+        return;
+      }
+
+      const btn = document.getElementById("confirm-reset-btn");
+      btn.disabled = true;
+      btn.textContent = "Đang cập nhật...";
+      const passwordHash = await hashPassword(newPass);
+      const res = await fetchSheetsGet({ action: "reset_password", mssv, code, passwordHash });
+      btn.disabled = false;
+      btn.textContent = "Đặt lại mật khẩu";
+
+      if (!res || res.status !== "ok") {
+        forgotStep2Err.textContent = (res && res.message) || "Không thể đặt lại mật khẩu.";
+        forgotStep2Err.hidden = false;
+        return;
+      }
+
+      forgotStep2.reset();
+      document.getElementById("login-mssv").value = mssv;
+      document.getElementById("login-password").value = "";
+      showAuthMode("login");
+      showToast("Đặt lại mật khẩu thành công! Hãy đăng nhập bằng mật khẩu mới.");
     });
 
     document.getElementById("logout-btn").addEventListener("click", () => {
@@ -549,7 +760,7 @@
       document.getElementById("auth-view").hidden = false;
       document.getElementById("login-form").reset();
       document.getElementById("register-form").reset();
-      syncInstructorPasswordVisibility();
+      showAuthMode("login");
     });
   }
 
@@ -560,8 +771,7 @@
     document.getElementById("auth-view").hidden = true;
     document.getElementById("app-shell").hidden = false;
 
-    document.getElementById("user-display").textContent = `${user.name}, ${user.mssv}`;
-    document.getElementById("home-greeting").textContent = `Xin chào, ${user.name}`;
+    renderTopbarUser(user);
 
     const instNav = document.getElementById("nav-instructor");
     instNav.hidden = user.role !== "instructor";
@@ -681,6 +891,9 @@
         break;
       case "booking":
         renderMyBookings();
+        break;
+      case "profile":
+        renderProfilePage();
         break;
       case "instructor":
         renderInstructorTabs();
@@ -1653,6 +1866,177 @@
     URL.revokeObjectURL(link.href);
   }
 
+  // ================= PAGE 6: PROFILE =================
+  function compressAvatarImage(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error("Không đọc được tệp ảnh."));
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = () => reject(new Error("Ảnh không hợp lệ."));
+        img.onload = () => {
+          const size = 140;
+          const canvas = document.createElement("canvas");
+          canvas.width = size;
+          canvas.height = size;
+          const ctx = canvas.getContext("2d");
+          const minSide = Math.min(img.width, img.height);
+          const sx = (img.width - minSide) / 2;
+          const sy = (img.height - minSide) / 2;
+          ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+          resolve(canvas.toDataURL("image/jpeg", 0.72));
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function persistCurrentUserProfile(updates, toastMsg) {
+    if (!state.currentUser) return;
+    const nextUser = { ...state.currentUser, ...updates };
+    state.currentUser = nextUser;
+    const users = readStore(STORAGE_KEYS.USERS, []);
+    const exists = users.some((u) => u.mssv === nextUser.mssv);
+    const nextUsers = exists
+      ? users.map((u) => (u.mssv === nextUser.mssv ? { ...u, ...nextUser } : u))
+      : [...users, nextUser];
+    writeStore(STORAGE_KEYS.USERS, nextUsers);
+    renderTopbarUser(nextUser);
+    renderProfilePage();
+    syncToGoogleSheets("update_profile", {
+      name: nextUser.name,
+      mssv: nextUser.mssv,
+      role: nextUser.role || "student",
+      accountId: nextUser.accountId || "",
+      passwordHash: nextUser.passwordHash || "",
+      email: nextUser.email || "",
+      dob: nextUser.dob || "",
+      hometown: nextUser.hometown || "",
+      avatar: nextUser.avatar || ""
+    });
+    if (toastMsg) showToast(toastMsg);
+  }
+
+  function renderProfilePage() {
+    const u = state.currentUser;
+    if (!u) return;
+    document.getElementById("profile-name").textContent = u.name || "—";
+    document.getElementById("profile-mssv").textContent = u.mssv || "—";
+    document.getElementById("profile-role").textContent = u.role === "instructor" ? "Giảng viên" : "Sinh viên";
+    document.getElementById("profile-dob").value = u.dob || "";
+    document.getElementById("profile-hometown").value = u.hometown || "";
+    document.getElementById("profile-email").value = u.email || "";
+    renderAvatarEl(document.getElementById("profile-avatar-preview"), u);
+    const removeBtn = document.getElementById("profile-avatar-remove");
+    if (removeBtn) removeBtn.hidden = !u.avatar;
+  }
+
+  function setupProfilePage() {
+    const avatarInput = document.getElementById("profile-avatar-input");
+    const avatarRemoveBtn = document.getElementById("profile-avatar-remove");
+    const infoForm = document.getElementById("profile-info-form");
+    const passForm = document.getElementById("change-password-form");
+    const passErr = document.getElementById("change-pass-error");
+
+    if (avatarInput) {
+      avatarInput.addEventListener("change", async () => {
+        const file = avatarInput.files && avatarInput.files[0];
+        if (!file) return;
+        try {
+          const dataUrl = await compressAvatarImage(file);
+          persistCurrentUserProfile({ avatar: dataUrl }, "Đã cập nhật ảnh đại diện");
+        } catch {
+          showToast("Không thể xử lý ảnh này, vui lòng chọn ảnh khác");
+        }
+        avatarInput.value = "";
+      });
+    }
+
+    if (avatarRemoveBtn) {
+      avatarRemoveBtn.addEventListener("click", () => {
+        persistCurrentUserProfile({ avatar: "" }, "Đã xóa ảnh đại diện");
+      });
+    }
+
+    if (infoForm) {
+      infoForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const dob = document.getElementById("profile-dob").value;
+        const hometown = document.getElementById("profile-hometown").value.trim();
+        const email = document.getElementById("profile-email").value.trim();
+        persistCurrentUserProfile({ dob, hometown, email }, "Đã lưu hồ sơ cá nhân");
+      });
+    }
+
+    if (passForm) {
+      passForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        passErr.hidden = true;
+        const u = state.currentUser;
+        if (!u) return;
+
+        const oldPass = document.getElementById("change-old-pass").value;
+        const newPass = document.getElementById("change-new-pass").value;
+        const confirmPass = document.getElementById("change-confirm-pass").value;
+
+        const pwErr = validateStrongPassword(newPass, u.mssv);
+        if (pwErr) {
+          passErr.textContent = pwErr;
+          passErr.hidden = false;
+          return;
+        }
+        if (newPass !== confirmPass) {
+          passErr.textContent = "Mật khẩu xác nhận không khớp.";
+          passErr.hidden = false;
+          return;
+        }
+
+        const btn = document.getElementById("change-pass-btn");
+        btn.disabled = true;
+        btn.textContent = "Đang cập nhật...";
+
+        const oldHash = await hashPassword(oldPass);
+        const newHash = await hashPassword(newPass);
+
+        if (u.role === "instructor" && !u.passwordHash && oldPass !== window.VETNOTE_CONFIG.instructorAccount.password) {
+          btn.disabled = false;
+          btn.textContent = "Cập nhật mật khẩu";
+          passErr.textContent = "Mật khẩu cũ không chính xác.";
+          passErr.hidden = false;
+          return;
+        }
+
+        const res = await fetchSheetsGet({
+          action: "change_password",
+          mssv: u.mssv,
+          name: u.name,
+          role: u.role || "student",
+          oldHash,
+          newHash
+        });
+
+        btn.disabled = false;
+        btn.textContent = "Cập nhật mật khẩu";
+
+        if (!res || res.status !== "ok") {
+          passErr.textContent = (res && res.message) || "Không thể đổi mật khẩu lúc này.";
+          passErr.hidden = false;
+          return;
+        }
+
+        state.currentUser = { ...u, passwordHash: newHash };
+        const users = readStore(STORAGE_KEYS.USERS, []);
+        const nextUsers = users.map((item) =>
+          item.mssv === u.mssv ? { ...item, passwordHash: newHash } : item
+        );
+        writeStore(STORAGE_KEYS.USERS, nextUsers);
+        passForm.reset();
+        showToast("Đã đổi mật khẩu thành công");
+      });
+    }
+  }
+
   // ================= BOOTSTRAP =================
   function boot() {
     initSeedData();
@@ -1660,6 +2044,7 @@
     setupNavigation();
     setupExamRunnerButtons();
     setupBookingForm();
+    setupProfilePage();
     setupInstructorControls();
 
     const session = readStore(STORAGE_KEYS.SESSION, null);
