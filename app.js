@@ -1,0 +1,1373 @@
+/* =========================================================
+   VetNote — Application Logic
+   Auth (Name + MSSV + Password), Courses (Enroll / Unenroll),
+   Exams, Wrong-Question Tracking, Booking (Taught Courses Only
+   + 3 Study Modes), Instructor Dashboard & Google Sheets Sync
+   ========================================================= */
+
+(function () {
+  "use strict";
+
+  const STORAGE_KEYS = {
+    USERS: "vetnote_users_v1",
+    SESSION: "vetnote_session_v1",
+    ENROLLMENTS: "vetnote_enrollments_v1",
+    ATTEMPTS: "vetnote_attempts_v1",
+    WRONG_BANK: "vetnote_wrong_bank_v1",
+    ANNOUNCEMENTS: "vetnote_announcements_v1",
+    BOOKINGS: "vetnote_bookings_v1",
+    SHEETS_URL: "vetnote_sheets_url_v1"
+  };
+
+  const state = {
+    currentUser: null,
+    currentPage: "home",
+    courseFilter: "all",
+    examCourseFilter: "all",
+    activeCourseId: null,
+    activeCourseTab: "weeks",
+    activeInstTab: "scores",
+    activeExam: null,
+    examAnswers: {},
+    examSubmitted: false,
+    examTimerId: null,
+    examSecondsLeft: 0,
+    remoteStudents: null
+  };
+
+  // ================= STORAGE HELPERS =================
+  function readStore(key, fallback) {
+    try {
+      const raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : fallback;
+    } catch {
+      return fallback;
+    }
+  }
+
+  function writeStore(key, value) {
+    localStorage.setItem(key, JSON.stringify(value));
+  }
+
+  function getSheetsUrl() {
+    const saved = localStorage.getItem(STORAGE_KEYS.SHEETS_URL);
+    if (saved && saved.trim()) return saved.trim();
+    return (window.VETNOTE_CONFIG && window.VETNOTE_CONFIG.googleSheetsWebAppUrl) || "";
+  }
+
+  function initSeedData() {
+    const users = readStore(STORAGE_KEYS.USERS, []);
+    const inst = window.VETNOTE_CONFIG.instructorAccount;
+    const hasInst = users.some((u) => u.mssv === inst.mssv);
+    if (!hasInst) {
+      users.push({
+        name: inst.name,
+        mssv: inst.mssv,
+        password: inst.password,
+        role: "instructor",
+        createdAt: new Date().toISOString()
+      });
+      writeStore(STORAGE_KEYS.USERS, users);
+    }
+
+    const notices = readStore(STORAGE_KEYS.ANNOUNCEMENTS, null);
+    if (!notices) {
+      writeStore(STORAGE_KEYS.ANNOUNCEMENTS, window.VETNOTE_DEFAULT_ANNOUNCEMENTS || []);
+    }
+  }
+
+  // ================= GOOGLE SHEETS SYNC =================
+  async function syncToGoogleSheets(type, payload) {
+    const url = getSheetsUrl();
+    if (!url) return false;
+    try {
+      await fetch(url, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({
+          type,
+          timestamp: new Date().toISOString(),
+          payload
+        })
+      });
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  async function fetchSheetsGet(params) {
+    const url = getSheetsUrl();
+    if (!url) return null;
+    try {
+      const qs = new URLSearchParams(params).toString();
+      const sep = url.includes("?") ? "&" : "?";
+      const res = await fetch(`${url}${sep}${qs}`, { method: "GET", redirect: "follow" });
+      const text = await res.text();
+      return JSON.parse(text);
+    } catch {
+      return null;
+    }
+  }
+
+  function removeLocalUser(mssv, accountId) {
+    const users = readStore(STORAGE_KEYS.USERS, []);
+    const next = users.filter((u) => {
+      if (u.role === "instructor") return true;
+      if (accountId && u.accountId) return u.accountId !== accountId;
+      return u.mssv !== mssv;
+    });
+    writeStore(STORAGE_KEYS.USERS, next);
+  }
+
+  async function verifyActiveStudentSession(user) {
+    if (!user || user.role === "instructor") return;
+    if (user.mssv === window.VETNOTE_CONFIG.instructorAccount.mssv) return;
+    const res = await fetchSheetsGet({
+      action: "check_user",
+      mssv: user.mssv,
+      accountId: user.accountId || "",
+      name: user.name || ""
+    });
+    if (!res || res.status !== "ok") return;
+
+    if (res.exists === false) {
+      removeLocalUser(user.mssv, user.accountId);
+      stopExamTimer();
+      localStorage.removeItem(STORAGE_KEYS.SESSION);
+      state.currentUser = null;
+      document.getElementById("app-shell").hidden = true;
+      document.getElementById("auth-view").hidden = false;
+      document.getElementById("login-form").hidden = true;
+      document.getElementById("register-form").hidden = false;
+      document.querySelectorAll(".auth-tab").forEach((t) => {
+        const isReg = t.dataset.authTab === "register";
+        t.classList.toggle("active", isReg);
+        t.setAttribute("aria-selected", String(isReg));
+      });
+      const regErr = document.getElementById("reg-error");
+      regErr.textContent = "Tài khoản cũ đã được giảng viên xóa do thông tin chưa chính xác. Bạn có thể đăng ký mới bằng chính MSSV này.";
+      regErr.hidden = false;
+      document.getElementById("reg-mssv").value = user.mssv;
+      showToast("Tài khoản đã được đặt lại — vui lòng đăng ký lại");
+      return;
+    }
+
+    if (res.exists === true && res.name) {
+      const nextName = res.name.trim();
+      const nextMssv = (res.mssv || user.mssv).trim();
+      if (nextName !== user.name || nextMssv !== user.mssv) {
+        const users = readStore(STORAGE_KEYS.USERS, []);
+        const updatedUsers = users.map((u) => {
+          const isSame = (user.accountId && u.accountId)
+            ? u.accountId === user.accountId
+            : u.mssv === user.mssv;
+          return isSame ? { ...u, name: nextName, mssv: nextMssv } : u;
+        });
+        writeStore(STORAGE_KEYS.USERS, updatedUsers);
+        writeStore(STORAGE_KEYS.SESSION, { mssv: nextMssv });
+        state.currentUser = { ...user, name: nextName, mssv: nextMssv };
+        document.getElementById("user-display").textContent = `${nextName}, ${nextMssv}`;
+        document.getElementById("home-greeting").textContent = `Xin chào, ${nextName}`;
+      }
+    }
+  }
+
+  // ================= UI HELPERS =================
+  function escapeHtml(str) {
+    return String(str ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function showToast(message) {
+    const container = document.getElementById("toast-container");
+    const el = document.createElement("div");
+    el.className = "toast";
+    el.textContent = message;
+    container.appendChild(el);
+    setTimeout(() => el.remove(), 3000);
+  }
+
+  function formatDate(isoStr) {
+    if (!isoStr) return "";
+    const d = new Date(isoStr);
+    if (Number.isNaN(d.getTime())) return isoStr;
+    return d.toLocaleDateString("vi-VN", {
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric"
+    });
+  }
+
+  function formatDateTime(isoStr) {
+    if (!isoStr) return "";
+    const d = new Date(isoStr);
+    if (Number.isNaN(d.getTime())) return isoStr;
+    return d.toLocaleString("vi-VN", {
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit"
+    });
+  }
+
+  function coverPatternSvg(type) {
+    if (type === "pill") {
+      return `<svg class="cover-pattern" width="136" height="136" viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="1.5">
+        <circle cx="64" cy="64" r="46"/>
+        <circle cx="64" cy="64" r="28"/>
+        <line x1="64" y1="8" x2="64" y2="120"/>
+        <line x1="8" y1="64" x2="120" y2="64"/>
+      </svg>`;
+    }
+    return `<svg class="cover-pattern" width="160" height="110" viewBox="0 0 160 110" fill="none" stroke="currentColor" stroke-width="1.6">
+      <polyline points="0,68 38,68 54,26 70,92 88,46 102,68 160,68"/>
+      <line x1="0" y1="96" x2="160" y2="96" stroke-opacity="0.5"/>
+    </svg>`;
+  }
+
+  function getCourseById(id) {
+    return (window.VETNOTE_COURSES || []).find((c) => c.id === id);
+  }
+
+  function getUserEnrollments(mssv) {
+    const all = readStore(STORAGE_KEYS.ENROLLMENTS, {});
+    return all[mssv] || [];
+  }
+
+  function enrollCourse(courseId) {
+    if (!state.currentUser) return;
+    const mssv = state.currentUser.mssv;
+    const all = readStore(STORAGE_KEYS.ENROLLMENTS, {});
+    const list = all[mssv] || [];
+    if (!list.includes(courseId)) {
+      list.push(courseId);
+      all[mssv] = list;
+      writeStore(STORAGE_KEYS.ENROLLMENTS, all);
+      const course = getCourseById(courseId);
+      showToast(`Đã đăng ký môn ${course ? course.title : ""}`);
+      syncToGoogleSheets("enrollment", {
+        name: state.currentUser.name,
+        mssv,
+        courseId,
+        courseTitle: course ? course.title : courseId,
+        action: "Đăng ký"
+      });
+    }
+    renderCurrentView();
+  }
+
+  function unenrollCourse(courseId) {
+    if (!state.currentUser) return;
+    const mssv = state.currentUser.mssv;
+    const all = readStore(STORAGE_KEYS.ENROLLMENTS, {});
+    const list = all[mssv] || [];
+    if (list.includes(courseId)) {
+      all[mssv] = list.filter((id) => id !== courseId);
+      writeStore(STORAGE_KEYS.ENROLLMENTS, all);
+      const course = getCourseById(courseId);
+      showToast(`Đã hủy đăng ký môn ${course ? course.title : ""}`);
+      syncToGoogleSheets("unenrollment", {
+        name: state.currentUser.name,
+        mssv,
+        courseId,
+        courseTitle: course ? course.title : courseId,
+        action: "Hủy đăng ký"
+      });
+    }
+    renderCurrentView();
+  }
+
+  // ================= AUTH =================
+  function setupAuth() {
+    const tabs = document.querySelectorAll("[data-auth-tab]");
+    const loginForm = document.getElementById("login-form");
+    const regForm = document.getElementById("register-form");
+    const loginErr = document.getElementById("login-error");
+    const regErr = document.getElementById("register-error");
+
+    tabs.forEach((tab) => {
+      tab.addEventListener("click", () => {
+        const mode = tab.dataset.authTab;
+        tabs.forEach((t) => {
+          const active = t.dataset.authTab === mode;
+          t.classList.toggle("active", active);
+          t.setAttribute("aria-selected", String(active));
+        });
+        loginForm.hidden = mode !== "login";
+        regForm.hidden = mode !== "register";
+        loginErr.hidden = true;
+        regErr.hidden = true;
+      });
+    });
+
+    loginForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const mssv = document.getElementById("login-mssv").value.trim();
+      const password = document.getElementById("login-password").value;
+      const users = readStore(STORAGE_KEYS.USERS, []);
+      const found = users.find((u) => u.mssv === mssv && u.password === password);
+
+      if (!found) {
+        loginErr.textContent = "Sai MSSV hoặc mật khẩu. Vui lòng kiểm tra lại.";
+        loginErr.hidden = false;
+        return;
+      }
+
+      loginErr.hidden = true;
+      startSession(found);
+    });
+
+    regForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const name = document.getElementById("reg-name").value.trim();
+      const mssv = document.getElementById("reg-mssv").value.trim();
+      const password = document.getElementById("reg-password").value;
+
+      if (!name || !mssv || password.length < 4) {
+        regErr.textContent = "Vui lòng nhập đầy đủ thông tin (mật khẩu từ 4 ký tự).";
+        regErr.hidden = false;
+        return;
+      }
+
+      let users = readStore(STORAGE_KEYS.USERS, []);
+      const localExisting = users.find((u) => u.mssv === mssv);
+      if (localExisting) {
+        const check = await fetchSheetsGet({
+          action: "check_user",
+          mssv: localExisting.mssv,
+          accountId: localExisting.accountId || "",
+          name: localExisting.name || ""
+        });
+        if (check && check.status === "ok" && check.exists === false && localExisting.role !== "instructor") {
+          removeLocalUser(localExisting.mssv, localExisting.accountId);
+          users = readStore(STORAGE_KEYS.USERS, []);
+        } else {
+          regErr.textContent = "MSSV này đã có tài khoản. Hãy chuyển sang tab Đăng nhập.";
+          regErr.hidden = false;
+          return;
+        }
+      }
+
+      const accountId = `acc_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+      const newUser = {
+        accountId,
+        name,
+        mssv,
+        password,
+        role: mssv === window.VETNOTE_CONFIG.instructorAccount.mssv ? "instructor" : "student",
+        createdAt: new Date().toISOString()
+      };
+      users.push(newUser);
+      writeStore(STORAGE_KEYS.USERS, users);
+      syncToGoogleSheets("register", { name, mssv, role: newUser.role, accountId });
+
+      regErr.hidden = true;
+      showToast("Tạo tài khoản thành công");
+      startSession(newUser, true);
+    });
+
+    document.getElementById("logout-btn").addEventListener("click", () => {
+      stopExamTimer();
+      localStorage.removeItem(STORAGE_KEYS.SESSION);
+      state.currentUser = null;
+      document.getElementById("app-shell").hidden = true;
+      document.getElementById("auth-view").hidden = false;
+      document.getElementById("login-form").reset();
+      document.getElementById("register-form").reset();
+    });
+  }
+
+  function startSession(user, isFreshRegister) {
+    state.currentUser = user;
+    writeStore(STORAGE_KEYS.SESSION, { mssv: user.mssv });
+
+    document.getElementById("auth-view").hidden = true;
+    document.getElementById("app-shell").hidden = false;
+
+    document.getElementById("user-display").textContent = `${user.name}, ${user.mssv}`;
+    document.getElementById("home-greeting").textContent = `Xin chào, ${user.name}`;
+
+    const instNav = document.getElementById("nav-instructor");
+    instNav.hidden = user.role !== "instructor";
+
+    populateBookingCourses();
+    navigateTo("home");
+    if (!isFreshRegister) {
+      verifyActiveStudentSession(user);
+    }
+  }
+
+  // ================= NAVIGATION =================
+  function setupNavigation() {
+    document.addEventListener("click", (e) => {
+      const navBtn = e.target.closest("[data-nav]");
+      if (navBtn) {
+        navigateTo(navBtn.dataset.nav);
+      }
+    });
+
+    document.getElementById("back-to-courses").addEventListener("click", () => {
+      navigateTo("courses");
+    });
+
+    document.querySelectorAll("[data-course-filter]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.courseFilter = btn.dataset.courseFilter;
+        document.querySelectorAll("[data-course-filter]").forEach((p) => {
+          p.classList.toggle("active", p.dataset.courseFilter === state.courseFilter);
+        });
+        renderCoursesPage();
+      });
+    });
+
+    document.querySelectorAll("[data-course-tab]").forEach((tab) => {
+      tab.addEventListener("click", () => {
+        state.activeCourseTab = tab.dataset.courseTab;
+        document.querySelectorAll("[data-course-tab]").forEach((t) => {
+          t.classList.toggle("active", t.dataset.courseTab === state.activeCourseTab);
+        });
+        renderCourseDetailTabs();
+      });
+    });
+
+    document.querySelectorAll("[data-inst-tab]").forEach((tab) => {
+      tab.addEventListener("click", () => {
+        state.activeInstTab = tab.dataset.instTab;
+        document.querySelectorAll("[data-inst-tab]").forEach((t) => {
+          t.classList.toggle("active", t.dataset.instTab === state.activeInstTab);
+        });
+        renderInstructorTabs();
+      });
+    });
+  }
+
+  function navigateTo(page) {
+    if (page === "instructor" && (!state.currentUser || state.currentUser.role !== "instructor")) {
+      return;
+    }
+    if (state.currentPage === "exam-runner" && page !== "exam-runner") {
+      stopExamTimer();
+    }
+    state.currentPage = page;
+
+    document.querySelectorAll(".page").forEach((sec) => {
+      sec.hidden = sec.id !== `page-${page}`;
+    });
+
+    document.querySelectorAll(".nav-link").forEach((btn) => {
+      const target = btn.dataset.nav;
+      const isActive =
+        target === page ||
+        (page === "course-detail" && target === "courses") ||
+        (page === "exam-runner" && target === "exams");
+      btn.classList.toggle("active", isActive);
+    });
+
+    renderCurrentView();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function renderCurrentView() {
+    switch (state.currentPage) {
+      case "home":
+        renderHome();
+        break;
+      case "courses":
+        renderCoursesPage();
+        break;
+      case "course-detail":
+        renderCourseDetail();
+        break;
+      case "exams":
+        renderExamsPage();
+        break;
+      case "booking":
+        renderMyBookings();
+        break;
+      case "instructor":
+        renderInstructorTabs();
+        break;
+      default:
+        break;
+    }
+  }
+
+  // ================= PAGE 1: HOME =================
+  function renderHome() {
+    renderAnnouncements("home-announcements", false);
+    renderCourseCards("home-courses", window.VETNOTE_COURSES || []);
+    renderHomeExamHistory();
+    renderHomeWrongQuestions();
+  }
+
+  function renderAnnouncements(containerId, allowDelete) {
+    const el = document.getElementById(containerId);
+    const list = readStore(STORAGE_KEYS.ANNOUNCEMENTS, []);
+    if (!list.length) {
+      el.innerHTML = `<div class="empty-quiet">Chưa có thông báo mới.</div>`;
+      return;
+    }
+    el.innerHTML = list
+      .map(
+        (item) => `
+      <div class="notice-row">
+        <span class="tag">${escapeHtml(item.tag || "Thông báo")}</span>
+        <div>
+          <div class="notice-title">${escapeHtml(item.title)}</div>
+          <div class="notice-body">${escapeHtml(item.body)}</div>
+        </div>
+        <div class="inline-actions">
+          <span class="notice-date">${formatDate(item.date)}</span>
+          ${
+            allowDelete
+              ? `<button type="button" class="btn btn-outline btn-sm" data-del-notice="${escapeHtml(item.id)}">Xóa</button>`
+              : ""
+          }
+        </div>
+      </div>`
+      )
+      .join("");
+
+    if (allowDelete) {
+      el.querySelectorAll("[data-del-notice]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const id = btn.dataset.delNotice;
+          const next = readStore(STORAGE_KEYS.ANNOUNCEMENTS, []).filter((n) => n.id !== id);
+          writeStore(STORAGE_KEYS.ANNOUNCEMENTS, next);
+          renderAnnouncements("inst-notices-list", true);
+          showToast("Đã xóa thông báo");
+        });
+      });
+    }
+  }
+
+  function renderCourseCards(containerId, courses) {
+    const el = document.getElementById(containerId);
+    if (!courses.length) {
+      el.innerHTML = `<div class="empty-quiet">Chưa có khóa học nào trong mục này.</div>`;
+      return;
+    }
+    const enrolledIds = getUserEnrollments(state.currentUser.mssv);
+
+    el.innerHTML = courses
+      .map((c, idx) => {
+        const enrolled = enrolledIds.includes(c.id);
+        const indexNum = String(idx + 1).padStart(2, "0");
+        return `
+        <article class="course-card">
+          <div class="course-cover ${c.image ? "has-photo" : ""}">
+            ${
+              c.image
+                ? `<img src="${escapeHtml(c.image)}" alt="${escapeHtml(c.title)}" class="course-cover-img" loading="lazy">`
+                : coverPatternSvg(c.icon)
+            }
+            <div class="cover-top">
+              <span class="cover-code ${c.image ? "cover-code-photo" : ""}">${escapeHtml(c.code)}</span>
+              ${enrolled ? `<span class="tag tag-success">Đã đăng ký</span>` : ""}
+            </div>
+            ${c.image ? "" : `<div class="cover-index">${indexNum}</div>`}
+          </div>
+          <div class="course-body">
+            <h3 class="course-title">${escapeHtml(c.title)}</h3>
+            <div class="course-actions">
+              ${
+                enrolled
+                  ? `<button type="button" class="btn btn-dark" data-open-course="${escapeHtml(c.id)}">Vào học</button>
+                     <button type="button" class="btn btn-danger-ghost" data-unenroll-course="${escapeHtml(c.id)}">Hủy đăng ký</button>`
+                  : `<button type="button" class="btn btn-dark" data-enroll-course="${escapeHtml(c.id)}">Đăng ký khóa học</button>
+                     <button type="button" class="btn btn-outline" data-open-course="${escapeHtml(c.id)}">Xem chi tiết</button>`
+              }
+            </div>
+          </div>
+        </article>`;
+      })
+      .join("");
+
+    el.querySelectorAll("[data-enroll-course]").forEach((btn) => {
+      btn.addEventListener("click", () => enrollCourse(btn.dataset.enrollCourse));
+    });
+    el.querySelectorAll("[data-unenroll-course]").forEach((btn) => {
+      btn.addEventListener("click", () => unenrollCourse(btn.dataset.unenrollCourse));
+    });
+    el.querySelectorAll("[data-open-course]").forEach((btn) => {
+      btn.addEventListener("click", () => openCourseDetail(btn.dataset.openCourse));
+    });
+  }
+
+  function renderHomeExamHistory() {
+    const el = document.getElementById("home-exam-history");
+    const attempts = readStore(STORAGE_KEYS.ATTEMPTS, []).filter(
+      (a) => a.mssv === state.currentUser.mssv
+    );
+    if (!attempts.length) {
+      el.innerHTML = `<div class="empty-quiet">Bạn chưa hoàn thành bài thi nào.</div>`;
+      return;
+    }
+    el.innerHTML = `<div class="ruled-list">${attempts
+      .slice(0, 5)
+      .map(
+        (a) => `
+      <div class="ruled-row">
+        <div>
+          <div class="item-title">${escapeHtml(a.examTitle)}</div>
+          <div class="item-meta">${formatDateTime(a.submittedAt)} · Đúng ${a.correctCount}/${a.totalQuestions}</div>
+        </div>
+        <span class="score-num">${Number(a.score).toFixed(1)}</span>
+      </div>`
+      )
+      .join("")}</div>`;
+  }
+
+  function renderHomeWrongQuestions() {
+    const el = document.getElementById("home-wrong-questions");
+    const bank = readStore(STORAGE_KEYS.WRONG_BANK, {});
+    const userWrong = Object.values(bank[state.currentUser.mssv] || {}).sort(
+      (a, b) => b.count - a.count
+    );
+
+    if (!userWrong.length) {
+      el.innerHTML = `<div class="empty-quiet">Chưa có câu hỏi hay sai nào được ghi nhận.</div>`;
+      return;
+    }
+
+    el.innerHTML = `<div class="ruled-list">${userWrong
+      .slice(0, 5)
+      .map(
+        (q) => `
+      <div class="wrong-item">
+        <div class="inline-actions">
+          <span class="tag tag-danger">Sai ${q.count} lần</span>
+          <span class="item-meta">${escapeHtml(q.courseTitle || "")}</span>
+        </div>
+        <div class="item-title">${escapeHtml(q.text)}</div>
+        <div class="wrong-answer">Đáp án đúng: ${escapeHtml(q.correctAnswer)}</div>
+      </div>`
+      )
+      .join("")}</div>`;
+  }
+
+  // ================= PAGE 2: COURSES & DETAIL =================
+  function renderCoursesPage() {
+    const all = window.VETNOTE_COURSES || [];
+    const enrolledIds = getUserEnrollments(state.currentUser.mssv);
+    const list =
+      state.courseFilter === "enrolled" ? all.filter((c) => enrolledIds.includes(c.id)) : all;
+    renderCourseCards("courses-list-grid", list);
+  }
+
+  function openCourseDetail(courseId) {
+    state.activeCourseId = courseId;
+    state.activeCourseTab = "weeks";
+    document.querySelectorAll("[data-course-tab]").forEach((t) => {
+      t.classList.toggle("active", t.dataset.courseTab === "weeks");
+    });
+    navigateTo("course-detail");
+  }
+
+  function renderCourseDetail() {
+    const course = getCourseById(state.activeCourseId);
+    if (!course) {
+      navigateTo("courses");
+      return;
+    }
+    const enrolled = getUserEnrollments(state.currentUser.mssv).includes(course.id);
+    document.getElementById("detail-course-code").textContent = course.code;
+    document.getElementById("detail-course-title").textContent = course.title;
+
+    const actionsEl = document.getElementById("detail-course-actions");
+    actionsEl.innerHTML = enrolled
+      ? `<span class="tag tag-success">Đã đăng ký</span>
+         <button type="button" class="btn btn-danger-ghost btn-sm" id="detail-unenroll-btn">Hủy đăng ký</button>`
+      : `<button type="button" class="btn btn-dark" id="detail-enroll-btn">Đăng ký khóa học</button>`;
+
+    const enrollBtn = document.getElementById("detail-enroll-btn");
+    if (enrollBtn) {
+      enrollBtn.addEventListener("click", () => enrollCourse(course.id));
+    }
+    const unenrollBtn = document.getElementById("detail-unenroll-btn");
+    if (unenrollBtn) {
+      unenrollBtn.addEventListener("click", () => unenrollCourse(course.id));
+    }
+
+    renderCourseDetailTabs();
+  }
+
+  function renderCourseDetailTabs() {
+    const course = getCourseById(state.activeCourseId);
+    if (!course) return;
+
+    const weeksPanel = document.getElementById("course-tab-weeks");
+    const schedulePanel = document.getElementById("course-tab-schedule");
+    const examsPanel = document.getElementById("course-tab-exams");
+
+    weeksPanel.hidden = state.activeCourseTab !== "weeks";
+    schedulePanel.hidden = state.activeCourseTab !== "schedule";
+    examsPanel.hidden = state.activeCourseTab !== "exams";
+
+    if (state.activeCourseTab === "weeks") {
+      if (!course.weeks || !course.weeks.length) {
+        weeksPanel.innerHTML = `<div class="empty-quiet">Nội dung bài giảng theo tuần sẽ được giảng viên cập nhật sớm.</div>`;
+      } else {
+        weeksPanel.innerHTML = course.weeks
+          .map(
+            (w) => `
+          <div class="week-block">
+            <div class="week-title">${escapeHtml(w.week)} · ${escapeHtml(w.title)}</div>
+            <ul class="lesson-list">
+              ${(w.lessons || [])
+                .map(
+                  (ls) => `
+                <li class="lesson-item">
+                  <span>${escapeHtml(ls.title)}</span>
+                  <span class="tag">${escapeHtml(ls.type || "Tài liệu")}</span>
+                </li>`
+                )
+                .join("")}
+            </ul>
+          </div>`
+          )
+          .join("");
+      }
+    }
+
+    if (state.activeCourseTab === "schedule") {
+      if (!course.schedule || !course.schedule.length) {
+        schedulePanel.innerHTML = `
+          <div class="empty-quiet">
+            <p>Lịch học sẽ được giảng viên cập nhật sớm.</p>
+            <div style="margin-top:16px;">
+              <button type="button" class="btn btn-dark" data-nav="booking">Đặt lịch ôn tập ngay</button>
+            </div>
+          </div>`;
+      } else {
+        schedulePanel.innerHTML = `<div class="ruled-list">${course.schedule
+          .map(
+            (s) => `
+          <div class="ruled-row">
+            <div>
+              <div class="item-title">${escapeHtml(s.day)} · ${escapeHtml(s.time)}</div>
+              <div class="item-meta">${escapeHtml(s.topic)}</div>
+            </div>
+            <span class="tag">${escapeHtml(s.room || "Nhóm nhỏ")}</span>
+          </div>`
+          )
+          .join("")}</div>`;
+      }
+    }
+
+    if (state.activeCourseTab === "exams") {
+      const courseExams = (window.VETNOTE_EXAMS || []).filter((ex) => ex.courseId === course.id);
+      if (!courseExams.length) {
+        examsPanel.innerHTML = `<div class="empty-quiet">Chưa có bài kiểm tra nào cho môn học này.</div>`;
+      } else {
+        examsPanel.innerHTML = `<div class="exam-grid">${courseExams
+          .map((ex) => buildExamCardHtml(ex))
+          .join("")}</div>`;
+        bindExamStartButtons(examsPanel);
+      }
+    }
+  }
+
+  // ================= PAGE 3: EXAMS & RUNNER =================
+  function renderExamsPage() {
+    const filtersEl = document.getElementById("exam-course-filters");
+    const courses = window.VETNOTE_COURSES || [];
+    filtersEl.innerHTML = [
+      `<button type="button" class="filter-btn ${state.examCourseFilter === "all" ? "active" : ""}" data-exam-filter="all">Tất cả</button>`,
+      ...courses.map(
+        (c) =>
+          `<button type="button" class="filter-btn ${state.examCourseFilter === c.id ? "active" : ""}" data-exam-filter="${escapeHtml(c.id)}">${escapeHtml(c.title)}</button>`
+      )
+    ].join("");
+
+    filtersEl.querySelectorAll("[data-exam-filter]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.examCourseFilter = btn.dataset.examFilter;
+        renderExamsPage();
+      });
+    });
+
+    const exams = (window.VETNOTE_EXAMS || []).filter(
+      (ex) => state.examCourseFilter === "all" || ex.courseId === state.examCourseFilter
+    );
+    const grid = document.getElementById("exams-grid");
+    if (!exams.length) {
+      grid.innerHTML = `<div class="empty-quiet" style="grid-column:1/-1;">Chưa có đề thi thử nào được đăng tải.</div>`;
+      return;
+    }
+
+    grid.innerHTML = exams.map((ex) => buildExamCardHtml(ex)).join("");
+    bindExamStartButtons(grid);
+  }
+
+  function buildExamCardHtml(ex) {
+    const course = getCourseById(ex.courseId);
+    return `
+      <article class="course-card">
+        <div class="course-body">
+          <div>
+            <span class="tag">${escapeHtml(course ? course.title : "Thi thử")}</span>
+            <h3 class="course-title" style="margin-top:12px;">${escapeHtml(ex.title)}</h3>
+            <div class="item-meta" style="margin-top:6px;">
+              ${(ex.questions || []).length} câu hỏi · ${ex.durationMinutes || 15} phút
+            </div>
+          </div>
+          <div class="course-actions">
+            <button type="button" class="btn btn-dark" data-start-exam="${escapeHtml(ex.id)}">Bắt đầu làm bài</button>
+          </div>
+        </div>
+      </article>`;
+  }
+
+  function bindExamStartButtons(container) {
+    container.querySelectorAll("[data-start-exam]").forEach((btn) => {
+      btn.addEventListener("click", () => startExam(btn.dataset.startExam));
+    });
+  }
+
+  function startExam(examId) {
+    const exam = (window.VETNOTE_EXAMS || []).find((e) => e.id === examId);
+    if (!exam) return;
+
+    state.activeExam = exam;
+    state.examAnswers = {};
+    state.examSubmitted = false;
+    state.examSecondsLeft = (exam.durationMinutes || 15) * 60;
+
+    const course = getCourseById(exam.courseId);
+    document.getElementById("runner-course-tag").textContent = course ? course.title : "Thi thử";
+    document.getElementById("runner-title").textContent = exam.title;
+    document.getElementById("runner-result").hidden = true;
+    document.getElementById("runner-footer").hidden = false;
+
+    renderExamQuestions();
+    navigateTo("exam-runner");
+    startExamTimer();
+  }
+
+  function renderExamQuestions() {
+    const exam = state.activeExam;
+    const container = document.getElementById("runner-questions");
+    const letters = ["A", "B", "C", "D", "E"];
+
+    container.innerHTML = (exam.questions || [])
+      .map((q, idx) => {
+        const chosen = state.examAnswers[q.id];
+        return `
+        <div class="question-card" data-q-id="${escapeHtml(q.id)}">
+          <div class="question-text">Câu ${idx + 1}. ${escapeHtml(q.text)}</div>
+          <div class="options-list">
+            ${(q.options || [])
+              .map((opt, optIdx) => {
+                let cls = "option-label";
+                if (!state.examSubmitted && chosen === optIdx) cls += " selected";
+                if (state.examSubmitted) {
+                  if (optIdx === q.correctIndex) cls += " correct";
+                  else if (chosen === optIdx && chosen !== q.correctIndex) cls += " incorrect";
+                }
+                return `
+                <label class="${cls}">
+                  <input type="radio" name="q_${escapeHtml(q.id)}" value="${optIdx}"
+                    ${chosen === optIdx ? "checked" : ""}
+                    ${state.examSubmitted ? "disabled" : ""}>
+                  <span><strong>${letters[optIdx] || ""}.</strong> ${escapeHtml(opt)}</span>
+                </label>`;
+              })
+              .join("")}
+          </div>
+        </div>`;
+      })
+      .join("");
+
+    if (!state.examSubmitted) {
+      container.querySelectorAll('input[type="radio"]').forEach((input) => {
+        input.addEventListener("change", () => {
+          const qCard = input.closest("[data-q-id]");
+          const qId = qCard.dataset.qId;
+          state.examAnswers[qId] = Number(input.value);
+          qCard.querySelectorAll(".option-label").forEach((lbl, i) => {
+            lbl.classList.toggle("selected", i === Number(input.value));
+          });
+        });
+      });
+    }
+  }
+
+  function startExamTimer() {
+    stopExamTimer();
+    updateTimerDisplay();
+    state.examTimerId = setInterval(() => {
+      state.examSecondsLeft -= 1;
+      updateTimerDisplay();
+      if (state.examSecondsLeft <= 0) {
+        stopExamTimer();
+        submitExam();
+      }
+    }, 1000);
+  }
+
+  function stopExamTimer() {
+    if (state.examTimerId) {
+      clearInterval(state.examTimerId);
+      state.examTimerId = null;
+    }
+  }
+
+  function updateTimerDisplay() {
+    const mins = Math.max(0, Math.floor(state.examSecondsLeft / 60));
+    const secs = Math.max(0, state.examSecondsLeft % 60);
+    document.getElementById("runner-timer").textContent =
+      `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+  }
+
+  function submitExam() {
+    if (!state.activeExam || state.examSubmitted) return;
+    stopExamTimer();
+    state.examSubmitted = true;
+
+    const exam = state.activeExam;
+    const questions = exam.questions || [];
+    const course = getCourseById(exam.courseId);
+    let correctCount = 0;
+
+    const wrongBank = readStore(STORAGE_KEYS.WRONG_BANK, {});
+    const userWrong = wrongBank[state.currentUser.mssv] || {};
+
+    questions.forEach((q) => {
+      const chosen = state.examAnswers[q.id];
+      if (chosen === q.correctIndex) {
+        correctCount += 1;
+      } else {
+        const key = `${exam.id}_${q.id}`;
+        const prev = userWrong[key];
+        userWrong[key] = {
+          text: q.text,
+          correctAnswer: (q.options || [])[q.correctIndex] || "",
+          courseTitle: course ? course.title : "",
+          count: prev ? prev.count + 1 : 1
+        };
+      }
+    });
+
+    wrongBank[state.currentUser.mssv] = userWrong;
+    writeStore(STORAGE_KEYS.WRONG_BANK, wrongBank);
+
+    const score = questions.length ? (correctCount / questions.length) * 10 : 0;
+    const attempt = {
+      id: `att_${Date.now()}`,
+      name: state.currentUser.name,
+      mssv: state.currentUser.mssv,
+      examId: exam.id,
+      examTitle: exam.title,
+      courseTitle: course ? course.title : "",
+      correctCount,
+      totalQuestions: questions.length,
+      score: Number(score.toFixed(2)),
+      submittedAt: new Date().toISOString()
+    };
+
+    const attempts = readStore(STORAGE_KEYS.ATTEMPTS, []);
+    attempts.unshift(attempt);
+    writeStore(STORAGE_KEYS.ATTEMPTS, attempts);
+
+    syncToGoogleSheets("exam_result", attempt);
+
+    renderExamQuestions();
+    document.getElementById("runner-footer").hidden = true;
+    const resEl = document.getElementById("runner-result");
+    resEl.hidden = false;
+    resEl.innerHTML = `
+      <span class="tag tag-success">Đã lưu kết quả</span>
+      <div class="result-score">${score.toFixed(1)} / 10</div>
+      <p style="color:var(--ink-muted);margin-bottom:20px;">Đúng ${correctCount} / ${questions.length} câu</p>
+      <button type="button" class="btn btn-dark" data-nav="home">Về trang chủ</button>
+    `;
+    showToast("Đã nộp bài và lưu điểm");
+  }
+
+  function setupExamRunnerButtons() {
+    document.getElementById("runner-submit-btn").addEventListener("click", submitExam);
+    document.getElementById("runner-exit-btn").addEventListener("click", () => {
+      stopExamTimer();
+      navigateTo("exams");
+    });
+  }
+
+  // ================= PAGE 4: BOOKING (ONLY TAUGHT COURSES) =================
+  function populateBookingCourses() {
+    const sel = document.getElementById("book-course");
+    const courses = window.VETNOTE_COURSES || [];
+    sel.innerHTML = courses
+      .map((c) => `<option value="${escapeHtml(c.title)}">${escapeHtml(c.title)}</option>`)
+      .join("");
+  }
+
+  function setupBookingForm() {
+    const form = document.getElementById("booking-form");
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const selectedMode = form.querySelector('input[name="book-type"]:checked');
+      const booking = {
+        id: `bk_${Date.now()}`,
+        name: state.currentUser.name,
+        mssv: state.currentUser.mssv,
+        course: document.getElementById("book-course").value,
+        type: selectedMode ? selectedMode.value : "Học trực tiếp",
+        date: document.getElementById("book-date").value,
+        slot: document.getElementById("book-slot").value,
+        note: document.getElementById("book-note").value.trim(),
+        status: "Chờ xác nhận",
+        createdAt: new Date().toISOString()
+      };
+
+      const list = readStore(STORAGE_KEYS.BOOKINGS, []);
+      list.unshift(booking);
+      writeStore(STORAGE_KEYS.BOOKINGS, list);
+
+      syncToGoogleSheets("booking", booking);
+      form.reset();
+      showToast("Đã gửi lịch đăng ký ôn thi");
+      renderMyBookings();
+    });
+  }
+
+  function renderMyBookings() {
+    const el = document.getElementById("my-bookings-list");
+    const list = readStore(STORAGE_KEYS.BOOKINGS, []).filter(
+      (b) => b.mssv === state.currentUser.mssv
+    );
+    if (!list.length) {
+      el.innerHTML = `<div class="empty-quiet">Bạn chưa đặt lịch học nào.</div>`;
+      return;
+    }
+    el.innerHTML = `<div class="ruled-list">${list
+      .map(
+        (b) => `
+      <div class="ruled-row">
+        <div>
+          <div class="item-title">${escapeHtml(b.course)} · ${escapeHtml(b.type)}</div>
+          <div class="item-meta">${formatDate(b.date)} · ${escapeHtml(b.slot)}</div>
+        </div>
+        <span class="tag ${b.status === "Đã xác nhận" ? "tag-success" : ""}">${escapeHtml(b.status)}</span>
+      </div>`
+      )
+      .join("")}</div>`;
+  }
+
+  // ================= PAGE 5: INSTRUCTOR DASHBOARD =================
+  function setupInstructorControls() {
+    document.getElementById("score-search").addEventListener("input", renderInstructorScores);
+
+    document.getElementById("notice-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const notice = {
+        id: `nt_${Date.now()}`,
+        tag: document.getElementById("notice-tag").value,
+        title: document.getElementById("notice-title").value.trim(),
+        body: document.getElementById("notice-body").value.trim(),
+        date: new Date().toISOString().slice(0, 10)
+      };
+      const list = readStore(STORAGE_KEYS.ANNOUNCEMENTS, []);
+      list.unshift(notice);
+      writeStore(STORAGE_KEYS.ANNOUNCEMENTS, list);
+      syncToGoogleSheets("announcement", notice);
+      e.target.reset();
+      showToast("Đã đăng thông báo mới");
+      renderAnnouncements("inst-notices-list", true);
+    });
+
+    document.getElementById("export-csv-btn").addEventListener("click", exportScoresCsv);
+
+    document.getElementById("student-search").addEventListener("input", () => {
+      renderInstructorStudents(false);
+    });
+
+    document.getElementById("refresh-students-btn").addEventListener("click", () => {
+      renderInstructorStudents(true);
+    });
+
+    document.getElementById("save-sheets-btn").addEventListener("click", () => {
+      const url = document.getElementById("sheets-url-input").value.trim();
+      localStorage.setItem(STORAGE_KEYS.SHEETS_URL, url);
+      updateSheetsStatus();
+      showToast(url ? "Đã lưu kết nối Google Sheets" : "Đã xóa kết nối Google Sheets");
+    });
+
+    document.getElementById("test-sheets-btn").addEventListener("click", async () => {
+      const url = getSheetsUrl();
+      if (!url) {
+        showToast("Vui lòng nhập đường dẫn Web App trước");
+        return;
+      }
+      const ok = await syncToGoogleSheets("ping", {
+        sender: state.currentUser.name,
+        mssv: state.currentUser.mssv
+      });
+      showToast(ok ? "Đã gửi tín hiệu kiểm tra tới Google Sheets" : "Không thể gửi yêu cầu");
+    });
+  }
+
+  function renderInstructorTabs() {
+    document.getElementById("inst-tab-scores").hidden = state.activeInstTab !== "scores";
+    document.getElementById("inst-tab-students").hidden = state.activeInstTab !== "students";
+    document.getElementById("inst-tab-notices").hidden = state.activeInstTab !== "notices";
+    document.getElementById("inst-tab-bookings").hidden = state.activeInstTab !== "bookings";
+    document.getElementById("inst-tab-sheets").hidden = state.activeInstTab !== "sheets";
+
+    if (state.activeInstTab === "scores") renderInstructorScores();
+    if (state.activeInstTab === "students") renderInstructorStudents(state.remoteStudents === null);
+    if (state.activeInstTab === "notices") renderAnnouncements("inst-notices-list", true);
+    if (state.activeInstTab === "bookings") renderInstructorBookings();
+    if (state.activeInstTab === "sheets") {
+      document.getElementById("sheets-url-input").value = getSheetsUrl();
+      updateSheetsStatus();
+    }
+  }
+
+  async function renderInstructorStudents(forceFetch) {
+    const wrap = document.getElementById("inst-students-table");
+    if (forceFetch) {
+      wrap.innerHTML = `<div class="empty-quiet">Đang tải danh sách học viên từ Google Sheets...</div>`;
+      const res = await fetchSheetsGet({ action: "list_users" });
+      if (res && res.status === "ok" && Array.isArray(res.users)) {
+        state.remoteStudents = res.users;
+      } else {
+        state.remoteStudents = [];
+        wrap.innerHTML = `<div class="empty-quiet">Chưa đọc được danh sách từ Google Sheets. Hãy cập nhật mã Apps Script mới (phiên bản mới) để bật tính năng quản lý và xóa tài khoản.</div>`;
+        return;
+      }
+    }
+
+    const q = (document.getElementById("student-search").value || "").trim().toLowerCase();
+    const list = (state.remoteStudents || []).filter((u) => {
+      if (!q) return true;
+      return (
+        (u.name || "").toLowerCase().includes(q) ||
+        (u.mssv || "").toLowerCase().includes(q)
+      );
+    });
+
+    if (!list.length) {
+      wrap.innerHTML = `<div class="empty-quiet">Chưa có học viên nào đăng ký trên Google Sheets.</div>`;
+      return;
+    }
+
+    wrap.innerHTML = `
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Họ và tên</th>
+            <th>MSSV</th>
+            <th>Thời gian đăng ký</th>
+            <th>Thao tác</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${list
+            .map(
+              (u, idx) => `
+            <tr>
+              <td><strong>${escapeHtml(u.name)}</strong></td>
+              <td>${escapeHtml(u.mssv)}</td>
+              <td>${formatDateTime(u.time)}</td>
+              <td>
+                <button type="button" class="btn btn-outline btn-sm" data-delete-student="${idx}">Xóa tài khoản</button>
+              </td>
+            </tr>`
+            )
+            .join("")}
+        </tbody>
+      </table>`;
+
+    wrap.querySelectorAll("[data-delete-student]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const u = list[Number(btn.dataset.deleteStudent)];
+        if (!u) return;
+        const ok = window.confirm(
+          `Xóa tài khoản "${u.name}" (MSSV: ${u.mssv})? Người dùng này sẽ tự động bị đăng xuất và có thể đăng ký lại bằng MSSV ${u.mssv}.`
+        );
+        if (!ok) return;
+        btn.disabled = true;
+        btn.textContent = "Đang xóa...";
+        await syncToGoogleSheets("delete_user", {
+          mssv: u.mssv,
+          name: u.name,
+          accountId: u.accountId || ""
+        });
+        removeLocalUser(u.mssv, u.accountId);
+        showToast(`Đã xóa tài khoản ${u.name} (${u.mssv})`);
+        setTimeout(() => renderInstructorStudents(true), 800);
+      });
+    });
+  }
+
+  function renderInstructorScores() {
+    const q = (document.getElementById("score-search").value || "").trim().toLowerCase();
+    const attempts = readStore(STORAGE_KEYS.ATTEMPTS, []).filter((a) => {
+      if (!q) return true;
+      return (
+        (a.name || "").toLowerCase().includes(q) ||
+        (a.mssv || "").toLowerCase().includes(q) ||
+        (a.examTitle || "").toLowerCase().includes(q)
+      );
+    });
+
+    const wrap = document.getElementById("inst-scores-table");
+    if (!attempts.length) {
+      wrap.innerHTML = `<div class="empty-quiet">Chưa có dữ liệu điểm thi của sinh viên.</div>`;
+      return;
+    }
+
+    wrap.innerHTML = `
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Họ và tên</th>
+            <th>MSSV</th>
+            <th>Bài thi</th>
+            <th>Đúng</th>
+            <th>Điểm</th>
+            <th>Thời gian nộp</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${attempts
+            .map(
+              (a) => `
+            <tr>
+              <td><strong>${escapeHtml(a.name)}</strong></td>
+              <td>${escapeHtml(a.mssv)}</td>
+              <td>${escapeHtml(a.examTitle)}</td>
+              <td>${a.correctCount}/${a.totalQuestions}</td>
+              <td><strong>${Number(a.score).toFixed(1)}</strong></td>
+              <td>${formatDateTime(a.submittedAt)}</td>
+            </tr>`
+            )
+            .join("")}
+        </tbody>
+      </table>`;
+  }
+
+  function renderInstructorBookings() {
+    const bookings = readStore(STORAGE_KEYS.BOOKINGS, []);
+    const wrap = document.getElementById("inst-bookings-table");
+    if (!bookings.length) {
+      wrap.innerHTML = `<div class="empty-quiet">Chưa có sinh viên nào đặt lịch học.</div>`;
+      return;
+    }
+
+    wrap.innerHTML = `
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Sinh viên</th>
+            <th>Môn học</th>
+            <th>Thời gian</th>
+            <th>Ghi chú</th>
+            <th>Trạng thái</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${bookings
+            .map(
+              (b) => `
+            <tr>
+              <td><strong>${escapeHtml(b.name)}</strong><div class="item-meta">${escapeHtml(b.mssv)}</div></td>
+              <td>${escapeHtml(b.course)}<div class="item-meta">${escapeHtml(b.type)}</div></td>
+              <td>${formatDate(b.date)}<div class="item-meta">${escapeHtml(b.slot)}</div></td>
+              <td>${escapeHtml(b.note || "—")}</td>
+              <td>
+                ${
+                  b.status === "Đã xác nhận"
+                    ? `<span class="tag tag-success">Đã xác nhận</span>`
+                    : `<button type="button" class="btn btn-dark btn-sm" data-confirm-booking="${escapeHtml(b.id)}">Xác nhận</button>`
+                }
+              </td>
+            </tr>`
+            )
+            .join("")}
+        </tbody>
+      </table>`;
+
+    wrap.querySelectorAll("[data-confirm-booking]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const id = btn.dataset.confirmBooking;
+        const next = readStore(STORAGE_KEYS.BOOKINGS, []).map((b) =>
+          b.id === id ? { ...b, status: "Đã xác nhận" } : b
+        );
+        writeStore(STORAGE_KEYS.BOOKINGS, next);
+        renderInstructorBookings();
+        showToast("Đã xác nhận lịch học");
+      });
+    });
+  }
+
+  function updateSheetsStatus() {
+    const url = getSheetsUrl();
+    const el = document.getElementById("sheets-status");
+    el.textContent = url
+      ? "Trạng thái: Đã cấu hình đồng bộ Google Sheets."
+      : "Trạng thái: Chưa kết nối (đang lưu cục bộ trên trình duyệt).";
+  }
+
+  function exportScoresCsv() {
+    const attempts = readStore(STORAGE_KEYS.ATTEMPTS, []);
+    if (!attempts.length) {
+      showToast("Chưa có bảng điểm để xuất");
+      return;
+    }
+    const header = ["Ho va ten", "MSSV", "Bai thi", "So cau dung", "Tong so cau", "Diem", "Thoi gian nop"];
+    const rows = attempts.map((a) => [
+      a.name,
+      a.mssv,
+      a.examTitle,
+      a.correctCount,
+      a.totalQuestions,
+      a.score,
+      formatDateTime(a.submittedAt)
+    ]);
+    const csvContent =
+      "\uFEFF" +
+      [header, ...rows]
+        .map((r) => r.map((v) => `"${String(v ?? "").replace(/"/g, '""')}"`).join(","))
+        .join("\n");
+
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = `bang-diem-vetnote-${new Date().toISOString().slice(0, 10)}.csv`;
+    link.click();
+    URL.revokeObjectURL(link.href);
+  }
+
+  // ================= BOOTSTRAP =================
+  function boot() {
+    initSeedData();
+    setupAuth();
+    setupNavigation();
+    setupExamRunnerButtons();
+    setupBookingForm();
+    setupInstructorControls();
+
+    const session = readStore(STORAGE_KEYS.SESSION, null);
+    if (session && session.mssv) {
+      const users = readStore(STORAGE_KEYS.USERS, []);
+      const found = users.find((u) => u.mssv === session.mssv);
+      if (found) {
+        startSession(found);
+        return;
+      }
+    }
+    document.getElementById("auth-view").hidden = false;
+    document.getElementById("app-shell").hidden = true;
+  }
+
+  document.addEventListener("DOMContentLoaded", boot);
+})();
