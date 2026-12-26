@@ -218,14 +218,21 @@
       writeStore(STORAGE_KEYS.ATTEMPTS, merged);
     }
 
-    // 3. Đồng bộ lịch đặt học
-    if (Array.isArray(res.bookings) && res.bookings.length) {
+    // 3. Đồng bộ lịch đặt học (ưu tiên trạng thái mới nhất từ Google Sheets)
+    if (Array.isArray(res.bookings)) {
       const localBookings = readStore(STORAGE_KEYS.BOOKINGS, []);
-      const keyOf = (b) => `${b.mssv}|${b.course}|${b.date}|${b.slot}`;
-      const map = new Map();
-      res.bookings.forEach((b) => map.set(keyOf(b), b));
-      localBookings.forEach((b) => map.set(keyOf(b), b));
-      const merged = Array.from(map.values()).sort((a, b) =>
+      const keyOf = (b) => b.id || `${b.mssv}|${b.course}|${b.date}|${b.slot}`;
+      const sheetMap = new Map();
+      res.bookings.forEach((b) => sheetMap.set(keyOf(b), b));
+      // Giữ lại lịch của sinh viên khác trên máy (nếu không phải giảng viên) hoặc lịch vừa gửi < 10 giây
+      localBookings.forEach((b) => {
+        const isOtherUser = user.role !== "instructor" && b.mssv !== user.mssv;
+        const ageMs = Date.now() - new Date(b.createdAt || 0).getTime();
+        if ((isOtherUser || (ageMs >= 0 && ageMs < 10000)) && !sheetMap.has(keyOf(b))) {
+          sheetMap.set(keyOf(b), b);
+        }
+      });
+      const merged = Array.from(sheetMap.values()).sort((a, b) =>
         String(b.createdAt || "").localeCompare(String(a.createdAt || ""))
       );
       writeStore(STORAGE_KEYS.BOOKINGS, merged);
@@ -1145,6 +1152,12 @@
     });
   }
 
+  function bookingTagClass(status) {
+    if (status === "Đã xác nhận") return "tag-success";
+    if (status === "Đã từ chối" || status === "Đã hủy") return "tag-danger";
+    return "";
+  }
+
   function renderMyBookings() {
     const el = document.getElementById("my-bookings-list");
     const list = readStore(STORAGE_KEYS.BOOKINGS, []).filter(
@@ -1154,18 +1167,67 @@
       el.innerHTML = `<div class="empty-quiet">Bạn chưa đặt lịch học nào.</div>`;
       return;
     }
-    el.innerHTML = `<div class="ruled-list">${list
-      .map(
-        (b) => `
-      <div class="ruled-row">
-        <div>
-          <div class="item-title">${escapeHtml(b.course)} · ${escapeHtml(b.type)}</div>
-          <div class="item-meta">${formatDate(b.date)} · ${escapeHtml(b.slot)}</div>
-        </div>
-        <span class="tag ${b.status === "Đã xác nhận" ? "tag-success" : ""}">${escapeHtml(b.status)}</span>
-      </div>`
-      )
-      .join("")}</div>`;
+
+    const activeList = list.filter((b) => b.status !== "Đã từ chối" && b.status !== "Đã hủy");
+    const rejectedList = list.filter((b) => b.status === "Đã từ chối" || b.status === "Đã hủy");
+
+    const activeHtml = activeList.length
+      ? `<div class="ruled-list">${activeList
+          .map(
+            (b) => `
+          <div class="ruled-row">
+            <div>
+              <div class="item-title">${escapeHtml(b.course)} · ${escapeHtml(b.type)}</div>
+              <div class="item-meta">${formatDate(b.date)} · ${escapeHtml(b.slot)}</div>
+            </div>
+            <span class="tag ${bookingTagClass(b.status)}">${escapeHtml(b.status || "Chờ xác nhận")}</span>
+          </div>`
+          )
+          .join("")}</div>`
+      : `<div class="empty-quiet">Hiện không có lịch chờ hoặc đã xác nhận.</div>`;
+
+    const rejectedHtml = rejectedList.length
+      ? `
+        <div style="margin-top:28px; padding-top:20px; border-top:1px solid var(--border);">
+          <h3 style="font-size:15px; margin-bottom:12px; color:var(--danger);">Lịch đã từ chối / đã hủy (${rejectedList.length})</h3>
+          <div class="ruled-list">${rejectedList
+            .map(
+              (b) => `
+            <div class="ruled-row">
+              <div>
+                <div class="item-title">${escapeHtml(b.course)} · ${escapeHtml(b.type)}</div>
+                <div class="item-meta">${formatDate(b.date)} · ${escapeHtml(b.slot)}</div>
+              </div>
+              <div class="inline-actions">
+                <span class="tag tag-danger">${escapeHtml(b.status)}</span>
+                ${
+                  b.status === "Đã từ chối"
+                    ? `<button type="button" class="btn btn-outline btn-sm" data-cancel-rejected="${escapeHtml(b.id)}">Hủy đặt lịch</button>`
+                    : ""
+                }
+              </div>
+            </div>`
+            )
+            .join("")}</div>
+        </div>`
+      : "";
+
+    el.innerHTML = activeHtml + rejectedHtml;
+
+    el.querySelectorAll("[data-cancel-rejected]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const id = btn.dataset.cancelRejected;
+        const all = readStore(STORAGE_KEYS.BOOKINGS, []);
+        const target = all.find((b) => b.id === id);
+        const next = all.filter((b) => b.id !== id);
+        writeStore(STORAGE_KEYS.BOOKINGS, next);
+        if (target) {
+          syncToGoogleSheets("delete_booking", target);
+        }
+        renderMyBookings();
+        showToast("Đã hủy lịch đặt bị từ chối");
+      });
+    });
   }
 
   // ================= PAGE 5: INSTRUCTOR DASHBOARD =================
@@ -1362,6 +1424,23 @@
       </table>`;
   }
 
+  function updateBookingStatus(id, nextStatus, toastMsg) {
+    let updated = null;
+    const next = readStore(STORAGE_KEYS.BOOKINGS, []).map((b) => {
+      if (b.id === id) {
+        updated = { ...b, status: nextStatus };
+        return updated;
+      }
+      return b;
+    });
+    writeStore(STORAGE_KEYS.BOOKINGS, next);
+    if (updated) {
+      syncToGoogleSheets("booking_status", updated);
+    }
+    renderInstructorBookings();
+    showToast(toastMsg);
+  }
+
   function renderInstructorBookings() {
     const bookings = readStore(STORAGE_KEYS.BOOKINGS, []);
     const wrap = document.getElementById("inst-bookings-table");
@@ -1370,48 +1449,91 @@
       return;
     }
 
-    wrap.innerHTML = `
-      <table class="data-table">
-        <thead>
-          <tr>
-            <th>Sinh viên</th>
-            <th>Môn học</th>
-            <th>Thời gian</th>
-            <th>Ghi chú</th>
-            <th>Trạng thái</th>
-          </tr>
-        </thead>
-        <tbody>
-          ${bookings
-            .map(
-              (b) => `
+    const activeList = bookings.filter((b) => b.status !== "Đã từ chối" && b.status !== "Đã hủy");
+    const closedList = bookings.filter((b) => b.status === "Đã từ chối" || b.status === "Đã hủy");
+
+    const renderRows = (rows, isClosed) =>
+      rows
+        .map(
+          (b) => `
+        <tr>
+          <td><strong>${escapeHtml(b.name)}</strong><div class="item-meta">${escapeHtml(b.mssv)}</div></td>
+          <td>${escapeHtml(b.course)}<div class="item-meta">${escapeHtml(b.type)}</div></td>
+          <td>${formatDate(b.date)}<div class="item-meta">${escapeHtml(b.slot)}</div></td>
+          <td>${escapeHtml(b.note || "—")}</td>
+          <td>
+            ${
+              isClosed
+                ? `<span class="tag tag-danger">${escapeHtml(b.status)}</span>`
+                : b.status === "Đã xác nhận"
+                  ? `<div class="inline-actions">
+                      <span class="tag tag-success">Đã xác nhận</span>
+                      <button type="button" class="btn btn-outline btn-sm" data-cancel-booking="${escapeHtml(b.id)}">Hủy lịch</button>
+                    </div>`
+                  : `<div class="inline-actions">
+                      <button type="button" class="btn btn-dark btn-sm" data-confirm-booking="${escapeHtml(b.id)}">Xác nhận dạy</button>
+                      <button type="button" class="btn btn-outline btn-sm" data-reject-booking="${escapeHtml(b.id)}">Từ chối</button>
+                    </div>`
+            }
+          </td>
+        </tr>`
+        )
+        .join("");
+
+    const activeSection = activeList.length
+      ? `
+        <table class="data-table">
+          <thead>
             <tr>
-              <td><strong>${escapeHtml(b.name)}</strong><div class="item-meta">${escapeHtml(b.mssv)}</div></td>
-              <td>${escapeHtml(b.course)}<div class="item-meta">${escapeHtml(b.type)}</div></td>
-              <td>${formatDate(b.date)}<div class="item-meta">${escapeHtml(b.slot)}</div></td>
-              <td>${escapeHtml(b.note || "—")}</td>
-              <td>
-                ${
-                  b.status === "Đã xác nhận"
-                    ? `<span class="tag tag-success">Đã xác nhận</span>`
-                    : `<button type="button" class="btn btn-dark btn-sm" data-confirm-booking="${escapeHtml(b.id)}">Xác nhận</button>`
-                }
-              </td>
-            </tr>`
-            )
-            .join("")}
-        </tbody>
-      </table>`;
+              <th>Sinh viên</th>
+              <th>Môn học</th>
+              <th>Thời gian</th>
+              <th>Ghi chú</th>
+              <th>Thao tác</th>
+            </tr>
+          </thead>
+          <tbody>${renderRows(activeList, false)}</tbody>
+        </table>`
+      : `<div class="empty-quiet">Không có lịch chờ xác nhận hoặc lịch đang dạy.</div>`;
+
+    const closedSection = closedList.length
+      ? `
+        <div style="margin-top:32px;">
+          <h3 style="font-size:16px; margin-bottom:14px; color:var(--danger);">Lịch đã từ chối / đã hủy (${closedList.length})</h3>
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Sinh viên</th>
+                <th>Môn học</th>
+                <th>Thời gian</th>
+                <th>Ghi chú</th>
+                <th>Trạng thái</th>
+              </tr>
+            </thead>
+            <tbody>${renderRows(closedList, true)}</tbody>
+          </table>
+        </div>`
+      : "";
+
+    wrap.innerHTML = activeSection + closedSection;
 
     wrap.querySelectorAll("[data-confirm-booking]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        const id = btn.dataset.confirmBooking;
-        const next = readStore(STORAGE_KEYS.BOOKINGS, []).map((b) =>
-          b.id === id ? { ...b, status: "Đã xác nhận" } : b
-        );
-        writeStore(STORAGE_KEYS.BOOKINGS, next);
-        renderInstructorBookings();
-        showToast("Đã xác nhận lịch học");
+        updateBookingStatus(btn.dataset.confirmBooking, "Đã xác nhận", "Đã xác nhận dạy");
+      });
+    });
+
+    wrap.querySelectorAll("[data-reject-booking]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (!window.confirm("Từ chối lịch đặt học này?")) return;
+        updateBookingStatus(btn.dataset.rejectBooking, "Đã từ chối", "Đã từ chối lịch đặt học");
+      });
+    });
+
+    wrap.querySelectorAll("[data-cancel-booking]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (!window.confirm("Hủy lịch dạy đã xác nhận này?")) return;
+        updateBookingStatus(btn.dataset.cancelBooking, "Đã hủy", "Đã hủy lịch dạy");
       });
     });
   }

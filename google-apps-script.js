@@ -22,6 +22,15 @@ function ensureSinhVienHeaders(sheet) {
   }
 }
 
+function ensureDatLichHeaders(sheet) {
+  if (sheet.getLastColumn() < 9 || !sheet.getRange(1, 9).getValue()) {
+    sheet.getRange(1, 9).setValue("TrangThai");
+  }
+  if (sheet.getLastColumn() < 10 || !sheet.getRange(1, 10).getValue()) {
+    sheet.getRange(1, 10).setValue("BookingId");
+  }
+}
+
 function doGet(e) {
   try {
     var ss = getTargetSpreadsheet();
@@ -169,7 +178,7 @@ function doGet(e) {
           if (!bm) continue;
           if (isInst || bm === syncMssv) {
             bookings.push({
-              id: "bk_sheet_" + bi,
+              id: String(bRows[bi][9] || "").trim() || ("bk_sheet_" + bi),
               createdAt: String(bRows[bi][0] || ""),
               name: String(bRows[bi][1] || "").trim(),
               mssv: bm,
@@ -178,7 +187,7 @@ function doGet(e) {
               date: String(bRows[bi][5] || "").trim(),
               slot: String(bRows[bi][6] || "").trim(),
               note: String(bRows[bi][7] || "").trim(),
-              status: "Đã gửi"
+              status: String(bRows[bi][8] || "").trim() || "Chờ xác nhận"
             });
           }
         }
@@ -318,8 +327,11 @@ function doPost(e) {
         "HinhThuc",
         "Ngay",
         "KhungGio",
-        "GhiChu"
+        "GhiChu",
+        "TrangThai",
+        "BookingId"
       ]);
+      ensureDatLichHeaders(sheetBook);
       sheetBook.appendRow([
         time,
         p.name || "",
@@ -328,8 +340,39 @@ function doPost(e) {
         p.type || "",
         p.date || "",
         p.slot || "",
-        p.note || ""
+        p.note || "",
+        p.status || "Chờ xác nhận",
+        p.id || ""
       ]);
+    } else if (type === "booking_status" || type === "delete_booking") {
+      var sheetBkOp = ss.getSheetByName("DatLichHoc");
+      if (sheetBkOp) {
+        ensureDatLichHeaders(sheetBkOp);
+        var bVals = sheetBkOp.getDataRange().getValues();
+        var targetBkId = String(p.id || "").trim();
+        var targetBkMssv = String(p.mssv || "").trim();
+        var targetBkCourse = String(p.course || "").trim().toLowerCase();
+        var targetBkDate = String(p.date || "").trim();
+        var targetBkSlot = String(p.slot || "").trim();
+        for (var bk = bVals.length - 1; bk >= 1; bk--) {
+          var rBkId = String(bVals[bk][9] || "").trim();
+          var rBkMssv = String(bVals[bk][2] || "").trim();
+          var rBkCourse = String(bVals[bk][3] || "").trim().toLowerCase();
+          var rBkDate = String(bVals[bk][5] || "").trim();
+          var rBkSlot = String(bVals[bk][6] || "").trim();
+          var isMatch = (targetBkId && rBkId && rBkId === targetBkId) ||
+            (rBkMssv === targetBkMssv && rBkCourse === targetBkCourse && rBkDate === targetBkDate && rBkSlot === targetBkSlot);
+          if (isMatch) {
+            if (type === "delete_booking") {
+              sheetBkOp.deleteRow(bk + 1);
+            } else {
+              sheetBkOp.getRange(bk + 1, 9).setValue(p.status || "Chờ xác nhận");
+              if (targetBkId && !rBkId) { sheetBkOp.getRange(bk + 1, 10).setValue(targetBkId); }
+            }
+            break;
+          }
+        }
+      }
     } else if (type === "announcement") {
       var sheetNotice = getOrCreateSheet(ss, "ThongBao", ["ThoiGian", "PhanLoai", "TieuDe", "NoiDung"]);
       sheetNotice.appendRow([time, p.tag || "", p.title || "", p.body || ""]);
