@@ -24,7 +24,27 @@ window.VETNOTE_COURSES = [
     title: "Dược lý thú y",
     image: "images/course-pharmacology.png",
     weeks: [],
-    schedule: []
+    schedule: [],
+    books: [
+      {
+        id: "book-dlty-pham-khac-hieu",
+        title: "Giáo trình Dược Lý Thú Y",
+        author: "Phạm Khắc Hiếu",
+        language: "Tiếng Việt",
+        format: "PDF · 58,7 MB",
+        description: "Giáo trình Dược lý Thú y tiếng Việt đầy đủ, bám sát chương trình đào tạo ngành Thú y.",
+        driveFileId: "1Eu_xa5d4S-Dn4n-z9Z1XP0CTw5nD-TfW"
+      },
+      {
+        id: "book-dlty-basic-clinical",
+        title: "Sách Dược lý Thú Y Cơ Bản & Lâm Sàng",
+        author: "Basic & Clinical Pharmacology",
+        language: "Tiếng Anh",
+        format: "PDF · 140 MB",
+        description: "Tài liệu tham khảo chuyên sâu về Dược lý cơ bản và lâm sàng (bản đầy đủ).",
+        driveFileId: "1G8Jn1tVbUKiN5MiepLkploaXE_1g1Gsk"
+      }
+    ]
   },
   {
     id: "sinh-ly-benh-thu-y",
@@ -32,7 +52,8 @@ window.VETNOTE_COURSES = [
     title: "Sinh lý bệnh thú y",
     image: "images/course-pathophysiology.png",
     weeks: [],
-    schedule: []
+    schedule: [],
+    books: []
   }
 ];
 
