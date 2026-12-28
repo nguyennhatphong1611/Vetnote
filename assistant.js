@@ -197,7 +197,7 @@
         position: fixed;
         right: 22px;
         bottom: 96px;
-        z-index: 950;
+        z-index: 980;
         display: inline-flex;
         flex-direction: column;
         align-items: center;
@@ -206,15 +206,22 @@
         border: none;
         background: transparent;
         cursor: pointer;
-        animation: vn-bird-hover 2.2s ease-in-out infinite;
-        transition: filter 0.18s ease;
+        transform-origin: center 33px;
+        transition: transform 0.56s cubic-bezier(0.22, 1, 0.36, 1), filter 0.18s ease;
         -webkit-tap-highlight-color: transparent;
       }
-      .vn-ai-fab:hover {
+      .vn-ai-fab:not(.is-perched):hover {
         filter: drop-shadow(0 8px 14px rgba(38, 29, 23, 0.22));
       }
-      .vn-ai-fab:hover .vn-bird-svg {
+      .vn-ai-fab:not(.is-perched):hover .vn-bird-svg {
         transform: scale(1.08);
+      }
+      .vn-bird-bob {
+        display: block;
+        animation: vn-bird-hover 2.2s ease-in-out infinite;
+      }
+      .vn-ai-fab.is-perched .vn-bird-bob {
+        animation: vn-bird-perch-bob 1.8s ease-in-out infinite;
       }
       .vn-bird-svg {
         width: 68px;
@@ -248,6 +255,12 @@
         font-weight: 600;
         box-shadow: 0 4px 12px rgba(38, 29, 23, 0.22);
         white-space: nowrap;
+        transition: opacity 0.22s ease, transform 0.22s ease;
+      }
+      .vn-ai-fab.is-perched .vn-ai-fab-label {
+        opacity: 0;
+        transform: scale(0.7);
+        pointer-events: none;
       }
       .vn-ai-fab-dot {
         width: 6px;
@@ -262,6 +275,14 @@
         }
         50% {
           transform: translateY(-9px) rotate(1.5deg);
+        }
+      }
+      @keyframes vn-bird-perch-bob {
+        0%, 100% {
+          transform: translateY(0px) rotate(-1deg);
+        }
+        50% {
+          transform: translateY(-4px) rotate(1deg);
         }
       }
       @keyframes vn-wing-flap-front {
@@ -290,18 +311,31 @@
       }
       .vn-ai-panel {
         position: fixed;
-        right: 22px;
-        bottom: 184px;
+        right: 20px;
+        bottom: 0;
         z-index: 960;
-        width: min(390px, calc(100vw - 24px));
-        height: min(500px, calc(100vh - 208px));
+        width: min(400px, calc(100vw - 24px));
+        height: min(540px, calc(100vh - 80px));
         background: var(--bg-white, #FFFFFF);
         border: 1px solid var(--border-strong, #D3C5B4);
-        border-radius: 14px;
-        box-shadow: 0 20px 48px rgba(38, 29, 23, 0.2);
+        border-bottom: none;
+        border-radius: 16px 16px 0 0;
+        box-shadow: 0 -10px 40px rgba(38, 29, 23, 0.2);
         display: flex;
         flex-direction: column;
         overflow: hidden;
+        transform: translateY(105%);
+        opacity: 0;
+        pointer-events: none;
+        visibility: hidden;
+        transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease, visibility 0.42s;
+      }
+      .vn-ai-panel.is-open {
+        transform: translateY(0);
+        opacity: 1;
+        pointer-events: auto;
+        visibility: visible;
+        transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease, visibility 0s;
       }
       .vn-ai-header {
         display: flex;
@@ -311,6 +345,17 @@
         padding: 13px 15px;
         background: var(--ink, #261D17);
         color: #FFFFFF;
+      }
+      .vn-ai-header-brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 0;
+      }
+      .vn-bird-perch {
+        width: 44px;
+        height: 36px;
+        flex-shrink: 0;
       }
       .vn-ai-header-title {
         font-size: 15px;
@@ -456,10 +501,14 @@
           height: 52px;
         }
         .vn-ai-panel {
-          right: 10px;
-          bottom: 168px;
-          width: calc(100vw - 20px);
-          height: min(64vh, 470px);
+          right: 0;
+          left: 0;
+          bottom: 0;
+          width: 100%;
+          height: min(76vh, 540px);
+          border-left: none;
+          border-right: none;
+          border-radius: 16px 16px 0 0;
         }
       }
     `;
@@ -475,37 +524,42 @@
     fab.className = "vn-ai-fab";
     fab.setAttribute("aria-label", "Mở Pòn Pon AI");
     fab.innerHTML = `
-      <svg class="vn-bird-svg" viewBox="0 0 72 62" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-        <g class="vn-bird-wing-back">
-          <path d="M33 25 C40 8, 56 8, 55 21 C54 27, 44 29, 35 28 Z" fill="#2B7A9B" />
-        </g>
-        <g class="vn-bird-tail">
-          <path d="M49 34 L65 27 L62 36 L67 42 L49 40 Z" fill="#2B7A9B" />
-        </g>
-        <ellipse cx="35" cy="36" rx="18" ry="14.5" fill="#3FA3C8" />
-        <path d="M20 38 C23 48, 39 50, 48 43 C42 44, 28 43, 20 38 Z" fill="#FFF5E4" />
-        <circle cx="23" cy="25" r="11.5" fill="#3FA3C8" />
-        <path d="M12 24 L4 27.5 L12.5 30 Z" fill="#F59E0B" />
-        <circle cx="19.5" cy="23.5" r="2.4" fill="#1F1916" />
-        <circle cx="18.7" cy="22.7" r="0.85" fill="#FFFFFF" />
-        <ellipse cx="23.5" cy="28" rx="2.6" ry="1.5" fill="#F9A8A8" opacity="0.85" />
-        <g class="vn-bird-wing-front">
-          <path d="M33 30 C42 15, 58 18, 55 31 C52 38, 40 39, 32 35 Z" fill="#66C4E3" stroke="#2B7A9B" stroke-width="1.2" />
-        </g>
-        <path d="M30 49 L28 54 M38 49 L39 54" stroke="#D97706" stroke-width="2" stroke-linecap="round" />
-      </svg>
+      <span class="vn-bird-bob">
+        <svg class="vn-bird-svg" viewBox="0 0 72 62" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <g class="vn-bird-wing-back">
+            <path d="M33 25 C40 8, 56 8, 55 21 C54 27, 44 29, 35 28 Z" fill="#2B7A9B" />
+          </g>
+          <g class="vn-bird-tail">
+            <path d="M49 34 L65 27 L62 36 L67 42 L49 40 Z" fill="#2B7A9B" />
+          </g>
+          <ellipse cx="35" cy="36" rx="18" ry="14.5" fill="#3FA3C8" />
+          <path d="M20 38 C23 48, 39 50, 48 43 C42 44, 28 43, 20 38 Z" fill="#FFF5E4" />
+          <circle cx="23" cy="25" r="11.5" fill="#3FA3C8" />
+          <path d="M12 24 L4 27.5 L12.5 30 Z" fill="#F59E0B" />
+          <circle cx="19.5" cy="23.5" r="2.4" fill="#1F1916" />
+          <circle cx="18.7" cy="22.7" r="0.85" fill="#FFFFFF" />
+          <ellipse cx="23.5" cy="28" rx="2.6" ry="1.5" fill="#F9A8A8" opacity="0.85" />
+          <g class="vn-bird-wing-front">
+            <path d="M33 30 C42 15, 58 18, 55 31 C52 38, 40 39, 32 35 Z" fill="#66C4E3" stroke="#2B7A9B" stroke-width="1.2" />
+          </g>
+          <path d="M30 49 L28 54 M38 49 L39 54" stroke="#D97706" stroke-width="2" stroke-linecap="round" />
+        </svg>
+      </span>
       <span class="vn-ai-fab-label"><span class="vn-ai-fab-dot" aria-hidden="true"></span>Pòn Pon AI</span>`;
 
     const panel = document.createElement("aside");
     panel.id = "vn-ai-panel";
     panel.className = "vn-ai-panel";
-    panel.hidden = true;
     panel.setAttribute("aria-label", "Pòn Pon AI");
+    panel.setAttribute("aria-hidden", "true");
     panel.innerHTML = `
       <div class="vn-ai-header">
-        <div>
-          <div class="vn-ai-header-title">Pòn Pon AI</div>
-          <div class="vn-ai-header-sub">Hướng dẫn VetNote · Sách tham khảo · Ôn tập</div>
+        <div class="vn-ai-header-brand">
+          <div class="vn-bird-perch" id="vn-bird-perch" aria-hidden="true"></div>
+          <div>
+            <div class="vn-ai-header-title">Pòn Pon AI</div>
+            <div class="vn-ai-header-sub">Hướng dẫn VetNote · Sách tham khảo · Ôn tập</div>
+          </div>
         </div>
         <div class="vn-ai-header-actions">
           <button type="button" class="vn-ai-icon-btn" id="vn-ai-reset" title="Bắt đầu cuộc trò chuyện mới">Làm mới</button>
@@ -534,6 +588,7 @@
     const sendBtn = document.getElementById("vn-ai-send");
     const closeBtn = document.getElementById("vn-ai-close");
     const resetBtn = document.getElementById("vn-ai-reset");
+    const birdSvg = fab.querySelector(".vn-bird-svg");
 
     function renderMessages() {
       msgBox.innerHTML = messages
@@ -552,14 +607,61 @@
       msgBox.scrollTop = msgBox.scrollHeight;
     }
 
-    function togglePanel(forceOpen) {
-      isOpen = typeof forceOpen === "boolean" ? forceOpen : !isOpen;
-      panel.hidden = !isOpen;
-      if (isOpen) {
-        renderMessages();
-        setTimeout(() => input.focus(), 50);
+    function positionBirdOnHeader(instant) {
+      const isMobile = window.innerWidth <= 520;
+      const fabRight = isMobile ? 14 : 22;
+      const fabBottom = isMobile ? 88 : 96;
+      const fabWidth = fab.offsetWidth || 76;
+      const fabHeight = fab.offsetHeight || 84;
+      const birdHeight = birdSvg ? birdSvg.getBoundingClientRect().height || 58 : 58;
+
+      const baseCx = window.innerWidth - fabRight - fabWidth / 2;
+      const baseCy = window.innerHeight - fabBottom - fabHeight + 4 + birdHeight / 2;
+
+      const panelWidth = panel.offsetWidth || Math.min(400, window.innerWidth - 24);
+      const panelHeight = panel.offsetHeight || Math.min(540, window.innerHeight - 80);
+      const panelLeft = isMobile ? 0 : window.innerWidth - 20 - panelWidth;
+      const panelTop = window.innerHeight - panelHeight;
+
+      const targetCx = panelLeft + 15 + 22;
+      const targetCy = panelTop + 31;
+
+      const dx = Math.round(targetCx - baseCx);
+      const dy = Math.round(targetCy - baseCy);
+
+      if (instant) {
+        fab.style.transition = "none";
+      }
+      fab.classList.add("is-perched");
+      fab.style.transform = `translate3d(${dx}px, ${dy}px, 0) scale(0.68)`;
+      if (instant) {
+        void fab.offsetWidth;
+        fab.style.transition = "";
       }
     }
+
+    function returnBirdHome() {
+      fab.classList.remove("is-perched");
+      fab.style.transform = "";
+    }
+
+    function togglePanel(forceOpen) {
+      isOpen = typeof forceOpen === "boolean" ? forceOpen : !isOpen;
+      panel.classList.toggle("is-open", isOpen);
+      panel.setAttribute("aria-hidden", String(!isOpen));
+      fab.setAttribute("aria-label", isOpen ? "Thu gọn Pòn Pon AI" : "Mở Pòn Pon AI");
+      if (isOpen) {
+        renderMessages();
+        positionBirdOnHeader(false);
+        setTimeout(() => input.focus(), 180);
+      } else {
+        returnBirdHome();
+      }
+    }
+
+    window.addEventListener("resize", () => {
+      if (isOpen) positionBirdOnHeader(true);
+    });
 
     async function sendQuestion(text) {
       const clean = String(text || "").trim();
