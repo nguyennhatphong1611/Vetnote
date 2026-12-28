@@ -60,45 +60,117 @@
   }
 
   function renderBookDetail(panel, book) {
-    const fid = encodeURIComponent(book.driveFileId || "");
-    const viewUrl = fid ? `https://drive.google.com/file/d/${fid}/view` : "";
-    const downloadUrl = fid ? `https://drive.google.com/uc?export=download&id=${fid}` : "";
-    const summaryText = book.summary || book.description || "";
+    const metaRows = [
+      ["Tác giả", book.author],
+      ["Lần xuất bản", book.edition],
+      ["Nhà xuất bản", book.publisher],
+      ["Năm phát hành", book.year],
+      ["Mã ISBN", book.isbn],
+      ["Số trang", book.pages]
+    ].filter(([, val]) => val);
+
+    const hasReview =
+      book.whyRead ||
+      book.targetLevel ||
+      book.strengths ||
+      book.limitations ||
+      book.pitfalls ||
+      book.howToRead;
 
     panel.innerHTML = `
       <div style="margin-bottom:18px;">
         <button type="button" class="back-btn" data-book-back="true">← Quay lại danh mục sách</button>
       </div>
       <article class="course-card" style="overflow:hidden;">
-        <div class="course-body" style="display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start;">
-          ${
-            book.cover
-              ? `<div style="flex:0 0 210px;max-width:210px;margin:0 auto;">
-                  <img src="${esc(book.cover)}" alt="${esc(book.title)}" style="width:100%;height:auto;display:block;border-radius:var(--radius-sm);border:1px solid var(--border);box-shadow:0 6px 18px rgba(38,29,23,0.08);" onerror="this.parentElement.style.display='none'">
-                </div>`
-              : ""
-          }
-          <div style="flex:1 1 280px;min-width:0;">
-            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-              <span class="tag">${esc(book.language || "Sách tham khảo")}</span>
-              ${book.format ? `<span class="tag">${esc(book.format)}</span>` : ""}
-            </div>
-            <h3 class="course-title" style="margin-top:12px;font-size:21px;line-height:1.35;">${esc(book.title)}</h3>
-            <div style="margin-top:12px;display:grid;gap:6px;font-size:14px;color:var(--ink-muted);">
-              ${book.author ? `<div><strong style="color:var(--ink);">Tác giả chính:</strong> ${esc(book.author)}</div>` : ""}
-              ${book.year ? `<div><strong style="color:var(--ink);">Năm xuất bản:</strong> ${esc(book.year)}${book.publisher ? ` · ${esc(book.publisher)}` : ""}</div>` : ""}
-            </div>
+        <div class="course-body" style="display:grid;gap:22px;">
+          <div style="display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start;">
             ${
-              summaryText
-                ? `<div style="margin-top:14px;padding:12px 14px;background:var(--bg-beige);border-radius:var(--radius-sm);border:1px solid var(--border);font-size:14.5px;line-height:1.65;color:var(--ink);">
-                    ${esc(summaryText)}
+              book.cover
+                ? `<div style="flex:0 0 200px;max-width:200px;margin:0 auto;">
+                    <img src="${esc(book.cover)}" alt="${esc(book.title)}" style="width:100%;height:auto;display:block;border-radius:var(--radius-sm);border:1px solid var(--border);box-shadow:0 6px 18px rgba(38,29,23,0.08);" onerror="this.parentElement.style.display='none'">
                   </div>`
                 : ""
             }
-            <div class="course-actions" style="display:flex;gap:10px;flex-wrap:wrap;margin-top:18px;">
-              ${downloadUrl ? `<a class="btn btn-dark" href="${esc(downloadUrl)}" target="_blank" rel="noopener noreferrer">Tải về PDF</a>` : ""}
-              ${viewUrl ? `<a class="btn btn-outline" href="${esc(viewUrl)}" target="_blank" rel="noopener noreferrer">Mở trên Google Drive</a>` : ""}
+            <div style="flex:1 1 280px;min-width:0;">
+              <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                <span class="tag">${esc(book.language || "Sách tham khảo")}</span>
+                ${book.edition ? `<span class="tag">${esc(book.edition)}</span>` : ""}
+              </div>
+              <h3 class="course-title" style="margin-top:12px;font-size:21px;line-height:1.35;">${esc(book.title)}</h3>
+              <div style="margin-top:14px;display:grid;gap:7px;font-size:14px;color:var(--ink-muted);padding:12px 14px;background:var(--bg-beige);border-radius:var(--radius-sm);border:1px solid var(--border);">
+                ${metaRows
+                  .map(
+                    ([label, val]) =>
+                      `<div><strong style="color:var(--ink);">${esc(label)}:</strong> ${esc(val)}</div>`
+                  )
+                  .join("")}
+              </div>
             </div>
+          </div>
+
+          ${
+            hasReview
+              ? `<div style="display:grid;gap:14px;font-size:14.5px;line-height:1.68;color:var(--ink);">
+                  ${
+                    book.whyRead
+                      ? `<section style="padding:14px 16px;background:var(--bg-beige);border-radius:var(--radius-sm);border:1px solid var(--border);">
+                          <h4 style="margin:0 0 6px;font-size:15px;color:var(--ink);">Lý do khuyên đọc</h4>
+                          <p style="margin:0;">${esc(book.whyRead)}</p>
+                        </section>`
+                      : ""
+                  }
+                  ${
+                    book.targetLevel
+                      ? `<section style="padding:14px 16px;background:var(--bg-beige);border-radius:var(--radius-sm);border:1px solid var(--border);">
+                          <h4 style="margin:0 0 6px;font-size:15px;color:var(--ink);">Phù hợp với trình độ nào</h4>
+                          <p style="margin:0;">${esc(book.targetLevel)}</p>
+                        </section>`
+                      : ""
+                  }
+                  ${
+                    book.strengths || book.limitations
+                      ? `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;">
+                          ${
+                            book.strengths
+                              ? `<section style="padding:14px 16px;background:var(--bg-beige);border-radius:var(--radius-sm);border:1px solid var(--border);">
+                                  <h4 style="margin:0 0 6px;font-size:15px;color:var(--ink);">Điểm mạnh</h4>
+                                  <p style="margin:0;">${esc(book.strengths)}</p>
+                                </section>`
+                              : ""
+                          }
+                          ${
+                            book.limitations
+                              ? `<section style="padding:14px 16px;background:var(--bg-beige);border-radius:var(--radius-sm);border:1px solid var(--border);">
+                                  <h4 style="margin:0 0 6px;font-size:15px;color:var(--ink);">Điểm hạn chế</h4>
+                                  <p style="margin:0;">${esc(book.limitations)}</p>
+                                </section>`
+                              : ""
+                          }
+                        </div>`
+                      : ""
+                  }
+                  ${
+                    book.pitfalls
+                      ? `<section style="padding:14px 16px;background:rgba(196,120,40,0.08);border-radius:var(--radius-sm);border:1px solid rgba(196,120,40,0.28);">
+                          <h4 style="margin:0 0 6px;font-size:15px;color:var(--ink);">Những chỗ dễ gây nhầm lẫn</h4>
+                          <p style="margin:0;">${esc(book.pitfalls)}</p>
+                        </section>`
+                      : ""
+                  }
+                  ${
+                    book.howToRead
+                      ? `<section style="padding:14px 16px;background:var(--bg-beige);border-radius:var(--radius-sm);border:1px solid var(--border);">
+                          <h4 style="margin:0 0 6px;font-size:15px;color:var(--ink);">Cách đọc hiệu quả</h4>
+                          <p style="margin:0;">${esc(book.howToRead)}</p>
+                        </section>`
+                      : ""
+                  }
+                </div>`
+              : ""
+          }
+
+          <div style="font-size:13px;color:var(--ink-muted);border-top:1px solid var(--border);padding-top:12px;">
+            Mục này chỉ cung cấp thông tin thư mục và hướng dẫn đọc. Các bạn nên tìm mượn tại thư viện trường hoặc mua sách bản quyền để ủng hộ tác giả.
           </div>
         </div>
       </article>`;
