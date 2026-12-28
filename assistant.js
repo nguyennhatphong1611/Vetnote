@@ -1392,10 +1392,14 @@
       sendBtn.disabled = true;
       renderMessages();
 
+      const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+      const timer = controller ? setTimeout(() => controller.abort(), 20000) : null;
+
       try {
         const res = await fetch(API_ENDPOINT, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
+          signal: controller ? controller.signal : undefined,
           body: JSON.stringify({
             messages: messages.slice(-10),
             siteContext: buildSiteContext()
@@ -1424,6 +1428,7 @@
           text: localFallbackReply(clean, "NETWORK_ERROR", err && err.message ? err.message : "")
         });
       } finally {
+        if (timer) clearTimeout(timer);
         isSending = false;
         sendBtn.disabled = false;
         saveHistory();

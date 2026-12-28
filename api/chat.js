@@ -80,32 +80,60 @@ ${examSummary}
 ${noticeSummary}`;
 }
 
-async function callGemini(apiKey, provider, model, systemInstruction, contents) {
+function extractReplyText(data) {
+  const parts = data?.candidates?.[0]?.content?.parts;
+  if (!Array.isArray(parts)) return "";
+  return parts
+    .filter((p) => p && !p.thought && typeof p.text === "string")
+    .map((p) => p.text)
+    .join("")
+    .trim();
+}
+
+async function callGemini(apiKey, provider, model, systemInstruction, contents, useThinkingConfig = true) {
   const endpoint =
     provider === "vertex"
       ? `https://aiplatform.googleapis.com/v1/publishers/google/models/${model}:generateContent`
       : `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
 
-  const response = await fetch(endpoint, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "x-goog-api-key": apiKey
-    },
-    body: JSON.stringify({
-      systemInstruction: {
-        parts: [{ text: systemInstruction }]
-      },
-      contents,
-      generationConfig: {
-        temperature: 0.6,
-        maxOutputTokens: 900
-      }
-    })
-  });
+  const generationConfig = {
+    maxOutputTokens: 2048
+  };
+  if (useThinkingConfig) {
+    generationConfig.thinkingConfig = { thinkingLevel: "LOW" };
+  }
 
-  const data = await response.json().catch(() => ({}));
-  return { ok: response.ok, status: response.status, data };
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 9000);
+
+  try {
+    const response = await fetch(endpoint, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-goog-api-key": apiKey
+      },
+      signal: controller.signal,
+      body: JSON.stringify({
+        systemInstruction: {
+          parts: [{ text: systemInstruction }]
+        },
+        contents,
+        generationConfig
+      })
+    });
+
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok && response.status === 400 && useThinkingConfig) {
+      const msg = String(data?.error?.message || "").toLowerCase();
+      if (msg.includes("thinking")) {
+        return callGemini(apiKey, provider, model, systemInstruction, contents, false);
+      }
+    }
+    return { ok: response.ok, status: response.status, data };
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 module.exports = async function handler(req, res) {
@@ -169,27 +197,24 @@ module.exports = async function handler(req, res) {
 
   const systemInstruction = buildSystemInstruction(payload.siteContext);
 
-  // Try Google AI Studio first (modern AI Studio keys also use AQ. prefix), then Vertex AI Express
+  // Try Google AI Studio first (modern AI Studio keys also use AQ. prefix); only fall back to Vertex on auth error
   const providers = ["aistudio", "vertex"];
 
   let lastStatus = 500;
   let lastErrorMsg = "Không thể kết nối tới Gemini API.";
   let sawRateLimit = false;
+  let aiStudioAuthFailed = false;
   let aiStudioAllNotFound = false;
   const attemptErrors = [];
 
   for (const provider of providers) {
+    if (provider === "vertex" && !aiStudioAuthFailed) break;
     let notFoundCount = 0;
     for (const model of GEMINI_MODELS) {
       try {
         const result = await callGemini(apiKey, provider, model, systemInstruction, contents);
         if (result.ok) {
-          const reply =
-            result.data?.candidates?.[0]?.content?.parts
-              ?.map((p) => p.text || "")
-              .join("")
-              .trim() || "";
-
+          const reply = extractReplyText(result.data);
           if (reply) {
             return res.status(200).json({ reply, model, provider });
           }
@@ -207,9 +232,12 @@ module.exports = async function handler(req, res) {
           sawRateLimit = true;
           continue;
         }
-        // If auth/key error on this provider, immediately jump to the other provider
-        if (result.status === 400 || result.status === 401 || result.status === 403) {
+        if (result.status === 401 || result.status === 403) {
+          if (provider === "aistudio") aiStudioAuthFailed = true;
           break;
+        }
+        if (result.status === 400) {
+          continue;
         }
       } catch (err) {
         lastErrorMsg = err?.message || lastErrorMsg;
@@ -248,11 +276,7 @@ module.exports = async function handler(req, res) {
           const modelId = String(candidate.name).replace(/^models\//, "");
           const result = await callGemini(apiKey, "aistudio", modelId, systemInstruction, contents);
           if (result.ok) {
-            const reply =
-              result.data?.candidates?.[0]?.content?.parts
-                ?.map((p) => p.text || "")
-                .join("")
-                .trim() || "";
+            const reply = extractReplyText(result.data);
             if (reply) {
               return res.status(200).json({ reply, model: modelId, provider: "aistudio" });
             }
