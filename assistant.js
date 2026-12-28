@@ -31,7 +31,7 @@
     return [
       {
         role: "assistant",
-        text: "Chào bạn! Mình là **Pòn Pon AI** — trợ lý của VetNote. Bạn cần hướng dẫn cách dùng web, tìm sách đọc thêm hay hỏi nhanh về các môn học cứ nhắn mình nhé."
+        text: "Chào bạn! Mình là **Pòn Pon AI** — trợ lý hướng dẫn thao tác trên web VetNote. Bạn cần chỉ cách đăng nhập, xem khóa học, tìm sách đọc thêm, thi thử, đặt lịch học hay chỉnh hồ sơ cứ hỏi mình nhé!"
       }
     ];
   }
@@ -164,21 +164,30 @@
     const q = question.toLowerCase();
     let answer = "";
 
-    if (q.includes("mật khẩu") || q.includes("quên") || q.includes("đăng nhập")) {
+    if (q.includes("mật khẩu") || q.includes("quên") || q.includes("đăng nhập") || q.includes("đăng ký")) {
       answer =
-        "Nếu bạn quên mật khẩu trên VetNote:\n- Nhắn cho giảng viên (**Nguyễn Nhật Phong**) kèm **MSSV** để được bấm *Mở khóa mật khẩu*.\n- Sau đó quay lại màn hình **Đăng nhập**, nhập MSSV và gõ mật khẩu mới (từ 6 ký tự) là vào lớp được ngay mà không mất dữ liệu cũ.";
+        "Về tài khoản trên VetNote:\n- **Đăng nhập / Đăng ký:** Bấm nút ở góc phải trên, dùng **MSSV** và mật khẩu từ 6 ký tự.\n- **Quên mật khẩu:** Bấm *Quên mật khẩu?* -> nhắn giảng viên (**Nguyễn Nhật Phong**) kèm **MSSV** để mở khóa -> quay lại màn hình **Đăng nhập**, nhập MSSV và gõ mật khẩu mới là vào được ngay, không mất dữ liệu cũ.";
     } else if (q.includes("đặt lịch") || q.includes("lịch học") || q.includes("ôn thi")) {
       answer =
         "Để đặt lịch học & ôn thi trên VetNote:\n- Vào mục **Đặt lịch học** trên thanh menu.\n- Chọn môn học, hình thức (*Học trực tiếp*, *Học online* hoặc *Tự học có bài giảng*), ngày mong muốn và khung giờ (Sáng/Chiều/Tối).\n- Ghi chú chuyên đề muốn ôn rồi bấm **Gửi lịch đăng ký**.";
     } else if (q.includes("sách") || q.includes("dược lý") || q.includes("đọc")) {
       answer =
-        "Để xem sách tham khảo môn **Dược lý thú y**:\n- Vào mục **Khóa học** → chọn **Dược lý thú y** → mở tab **Sách đọc thêm**.\n- Bấm vào tên từng cuốn để xem thông tin thư mục, nhận xét và hướng dẫn cách đọc (nên bắt đầu từ *Giáo trình Dược lý học Thú y* của Phạm Khắc Hiếu, sau đó đào sâu cơ chế với *Katzung* và tra liều lâm sàng với *Plumb's*).";
-    } else if (q.includes("hướng dẫn") || q.includes("sử dụng") || q.includes("web")) {
+        "Để xem sách tham khảo môn **Dược lý thú y**:\n- Vào mục **Khóa học** → chọn **Dược lý thú y** → mở tab **Sách đọc thêm**.\n- Bấm vào tên từng cuốn để xem ảnh bìa, thông tin thư mục, nhận xét và hướng dẫn cách đọc (VetNote không chia sẻ link PDF lậu).";
+    } else if (q.includes("thi thử") || q.includes("đề thi") || q.includes("trắc nghiệm") || q.includes("điểm")) {
       answer =
-        "VetNote có 5 khu vực chính trên thanh menu:\n- **Trang chủ:** Xem nhanh khóa học, thông báo, bài thi đã làm và câu hỏi hay sai.\n- **Khóa học:** Xem bài giảng theo tuần, **Sách đọc thêm**, lịch học và bài kiểm tra.\n- **Thi thử:** Làm đề trắc nghiệm bấm giờ.\n- **Đặt lịch học:** Đăng ký buổi học/ôn thi theo khung giờ.\n- **Hồ sơ:** Đổi ảnh đại diện, cập nhật thông tin, đổi mật khẩu và chọn 7 màu giao diện.";
+        "Để làm bài thi thử trên VetNote:\n- Vào mục **Thi thử** trên thanh menu và chọn đề muốn làm (cần đăng nhập).\n- Hệ thống tự bấm giờ, chấm điểm ngay khi nộp bài và lưu lịch sử điểm cùng **Câu hỏi hay sai** về **Trang chủ**.";
+    } else if (q.includes("hồ sơ") || q.includes("giao diện") || q.includes("màu") || q.includes("tắt ai") || q.includes("bật") || q.includes("kéo") || q.includes("ngày sinh") || q.includes("ảnh đại diện")) {
+      answer =
+        "Trong mục **Hồ sơ** trên thanh menu, bạn có thể:\n- Đổi **ảnh đại diện**, cập nhật **ngày sinh** (gõ trực tiếp hoặc bấm biểu tượng lịch), quê quán, email và đổi mật khẩu.\n- Chọn **7 màu giao diện** kèm linh vật riêng (Mặc định, Đỏ, Vàng, Lục, Lam, Đen, Trắng).\n- **Bật/tắt Pòn Pon AI** bất cứ lúc nào (hoặc nhấn giữ kéo linh vật sang trái/phải cho đỡ che nút).";
+    } else if (q.includes("bình luận") || q.includes("góp ý") || q.includes("liên hệ") || q.includes("giảng viên") || q.includes("email") || q.includes("số điện thoại")) {
+      answer =
+        "Ở cuối **Trang chủ** có 2 mục:\n- **Bình luận:** Đăng nhập để gửi góp ý, trả lời hoặc thả Like/Dislike.\n- **Về chúng tôi:** Thông tin liên hệ giảng viên **Nguyễn Nhật Phong** (email `nguyennhatphong1611@gmail.com`, SĐT `+84 869537735`, giờ làm việc 8h–17h thứ 2–thứ 6 trừ ngày lễ).";
+    } else if (q.includes("hướng dẫn") || q.includes("sử dụng") || q.includes("web") || q.includes("khóa học") || q.includes("trang chủ")) {
+      answer =
+        "VetNote có 5 khu vực chính trên thanh menu:\n- **Trang chủ:** Xem nhanh khóa học, thông báo, lịch sử thi, câu hỏi hay sai và mục bình luận.\n- **Khóa học:** Xem bài giảng theo tuần, **Sách đọc thêm**, lịch học và bài kiểm tra.\n- **Thi thử:** Làm đề trắc nghiệm bấm giờ.\n- **Đặt lịch học:** Đăng ký buổi học/ôn thi theo khung giờ.\n- **Hồ sơ:** Đổi ảnh, cập nhật thông tin, đổi mật khẩu, chọn 7 màu giao diện và bật/tắt Pòn Pon AI.";
     } else {
       answer =
-        "Hiện trợ lý AI đang tạm gián đoạn kết nối. Bạn có thể xem nhanh các mục **Khóa học**, **Sách đọc thêm**, **Thi thử**, **Đặt lịch học** hoặc **Hồ sơ** trên thanh menu chính, hoặc thử hỏi lại sau ít giây nhé.";
+        "Mình là **Pòn Pon AI** chỉ hỗ trợ hướng dẫn thao tác và tra cứu thông tin trên web **VetNote** thôi nha! Bạn có thể hỏi mình cách **đăng nhập**, xem **Khóa học / Sách đọc thêm**, làm **Thi thử**, **Đặt lịch học** hoặc chỉnh **Hồ sơ** nhé.";
     }
 
     if (reasonCode || detailMsg) {
