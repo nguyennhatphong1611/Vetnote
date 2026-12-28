@@ -229,7 +229,10 @@
         display: block;
         overflow: visible;
         filter: drop-shadow(0 5px 9px rgba(38, 29, 23, 0.18));
-        transition: transform 0.18s ease;
+        transition: transform 0.36s ease;
+      }
+      .vn-ai-fab.is-perched .vn-bird-svg {
+        transform: scaleX(-1);
       }
       .vn-bird-wing-back {
         transform-origin: 35px 25px;
@@ -368,10 +371,21 @@
         font-weight: 700;
         line-height: 1.25;
       }
-      .vn-ai-header-sub {
+      .vn-ai-header-status {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
         font-size: 12px;
-        opacity: 0.8;
+        color: rgba(255, 255, 255, 0.85);
         margin-top: 2px;
+      }
+      .vn-ai-status-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #3B82F6;
+        box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.28);
+        flex-shrink: 0;
       }
       .vn-ai-header-actions {
         display: flex;
@@ -564,7 +578,7 @@
           <div class="vn-bird-perch" id="vn-bird-perch" aria-hidden="true"></div>
           <div>
             <div class="vn-ai-header-title">Pòn Pon AI</div>
-            <div class="vn-ai-header-sub">Giữ thanh này kéo trái/phải để di chuyển</div>
+            <div class="vn-ai-header-status"><span class="vn-ai-status-dot" aria-hidden="true"></span>Đang hoạt động</div>
           </div>
         </div>
         <div class="vn-ai-header-actions">
