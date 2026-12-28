@@ -181,12 +181,12 @@
         "Hiện trợ lý AI đang tạm gián đoạn kết nối. Bạn có thể xem nhanh các mục **Khóa học**, **Sách đọc thêm**, **Thi thử**, **Đặt lịch học** hoặc **Hồ sơ** trên thanh menu chính, hoặc thử hỏi lại sau ít giây nhé.";
     }
 
-    if (reasonCode === "MISSING_API_KEY") {
-      answer +=
-        "\n\n*(Ghi chú kỹ thuật: Chưa gắn biến `GEMINI_API_KEY` trong Environment Variables của Vercel.)*";
-    } else if (reasonCode || detailMsg) {
-      const cleanDetail = String(detailMsg || "").slice(0, 180);
-      answer += `\n\n*(Mã chẩn đoán: ${reasonCode || "ERROR"}${cleanDetail ? ` — ${cleanDetail}` : ""})*`;
+    if (reasonCode || detailMsg) {
+      try {
+        console.warn("[Pòn Pon AI]", reasonCode || "ERROR", detailMsg || "");
+      } catch {
+        // ignore
+      }
     }
     return answer;
   }

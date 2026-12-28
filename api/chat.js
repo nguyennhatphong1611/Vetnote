@@ -3,7 +3,13 @@
    Đọc khóa GEMINI_API_KEY từ Environment Variables của Vercel
    ========================================================= */
 
-const GEMINI_MODELS = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash"];
+const GEMINI_MODELS = [
+  "gemini-flash-latest",
+  "gemini-flash-lite-latest",
+  "gemini-3.8-flash",
+  "gemini-3.6-flash",
+  "gemini-3.1-flash-lite"
+];
 
 function buildSystemInstruction(siteContext) {
   const ctx = siteContext && typeof siteContext === "object" ? siteContext : {};
@@ -163,15 +169,17 @@ module.exports = async function handler(req, res) {
 
   const systemInstruction = buildSystemInstruction(payload.siteContext);
 
-  // AQ.-prefixed keys can be either Vertex AI Express or AI Studio; try both automatically
-  const providers = apiKey.startsWith("AQ.") ? ["vertex", "aistudio"] : ["aistudio", "vertex"];
+  // Try Google AI Studio first (modern AI Studio keys also use AQ. prefix), then Vertex AI Express
+  const providers = ["aistudio", "vertex"];
 
   let lastStatus = 500;
   let lastErrorMsg = "Không thể kết nối tới Gemini API.";
   let sawRateLimit = false;
+  let aiStudioAllNotFound = false;
   const attemptErrors = [];
 
   for (const provider of providers) {
+    let notFoundCount = 0;
     for (const model of GEMINI_MODELS) {
       try {
         const result = await callGemini(apiKey, provider, model, systemInstruction, contents);
@@ -191,6 +199,10 @@ module.exports = async function handler(req, res) {
         lastErrorMsg = result.data?.error?.message || lastErrorMsg;
         attemptErrors.push(`${provider}/${model}: ${result.status} ${result.data?.error?.status || result.data?.error?.message || ""}`.trim());
 
+        if (result.status === 404) {
+          notFoundCount += 1;
+          continue;
+        }
         if (result.status === 429) {
           sawRateLimit = true;
           continue;
@@ -203,6 +215,52 @@ module.exports = async function handler(req, res) {
         lastErrorMsg = err?.message || lastErrorMsg;
         attemptErrors.push(`${provider}/${model}: ${lastErrorMsg}`);
       }
+    }
+
+    if (provider === "aistudio" && notFoundCount === GEMINI_MODELS.length) {
+      aiStudioAllNotFound = true;
+    }
+  }
+
+  // Future-proof fallback: if preset AI Studio model IDs all 404, query available models dynamically
+  if (aiStudioAllNotFound) {
+    try {
+      const listRes = await fetch("https://generativelanguage.googleapis.com/v1beta/models", {
+        headers: { "x-goog-api-key": apiKey }
+      });
+      if (listRes.ok) {
+        const listData = await listRes.json().catch(() => ({}));
+        const models = Array.isArray(listData.models) ? listData.models : [];
+        const candidate = models.find((m) => {
+          const name = String(m.name || "").toLowerCase();
+          const methods = Array.isArray(m.supportedGenerationMethods) ? m.supportedGenerationMethods : [];
+          return (
+            methods.includes("generateContent") &&
+            name.includes("gemini") &&
+            name.includes("flash") &&
+            !name.includes("tts") &&
+            !name.includes("image") &&
+            !name.includes("audio") &&
+            !name.includes("embedding")
+          );
+        });
+        if (candidate && candidate.name) {
+          const modelId = String(candidate.name).replace(/^models\//, "");
+          const result = await callGemini(apiKey, "aistudio", modelId, systemInstruction, contents);
+          if (result.ok) {
+            const reply =
+              result.data?.candidates?.[0]?.content?.parts
+                ?.map((p) => p.text || "")
+                .join("")
+                .trim() || "";
+            if (reply) {
+              return res.status(200).json({ reply, model: modelId, provider: "aistudio" });
+            }
+          }
+        }
+      }
+    } catch {
+      // ignore discovery fallback error
     }
   }
 
