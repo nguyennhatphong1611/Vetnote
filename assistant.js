@@ -5,7 +5,7 @@
 (function () {
   "use strict";
 
-  const API_ENDPOINT = "/.netlify/functions/chat";
+  const API_ENDPOINT = "/api/chat";
   const STORAGE_KEY = "vetnote_ai_chat_history_v2";
   const QUICK_PROMPTS = [
     "Hướng dẫn sử dụng các mục trên VetNote",
@@ -183,7 +183,7 @@
 
     if (reasonCode === "MISSING_API_KEY") {
       answer +=
-        "\n\n*(Ghi chú cho quản trị viên: Chưa gắn biến `GEMINI_API_KEY` trong phần Environment variables của Netlify nên trợ lý đang chạy ở chế độ hướng dẫn cơ bản.)*";
+        "\n\n*(Ghi chú cho quản trị viên: Chưa gắn biến `GEMINI_API_KEY` trong phần Environment Variables của Vercel nên trợ lý đang chạy ở chế độ hướng dẫn cơ bản.)*";
     }
     return answer;
   }

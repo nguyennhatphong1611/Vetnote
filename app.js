@@ -1839,7 +1839,7 @@
   }
 
   function applyTheme(themeId) {
-    const valid = ["default", "red", "pink", "orange", "green", "blue", "indigo", "purple", "black", "white"];
+    const valid = ["default", "red", "yellow", "green", "blue", "gray", "black", "white"];
     const next = valid.includes(themeId) ? themeId : "default";
     if (next === "default") {
       document.documentElement.removeAttribute("data-theme");
