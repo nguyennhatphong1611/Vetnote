@@ -28,20 +28,26 @@ window.VETNOTE_COURSES = [
     books: [
       {
         id: "book-dlty-pham-khac-hieu",
-        title: "Giáo trình Dược Lý Thú Y",
+        title: "Giáo trình Dược lý học Thú y",
         author: "Phạm Khắc Hiếu",
+        year: "2009",
+        publisher: "NXB Giáo dục Việt Nam",
         language: "Tiếng Việt",
         format: "PDF · 58,7 MB",
-        description: "Giáo trình Dược lý Thú y tiếng Việt đầy đủ, bám sát chương trình đào tạo ngành Thú y.",
+        cover: "images/book-dlty-hieu.jpg",
+        summary: "Trình bày hệ thống cơ sở dược động học, dược lực học, tương tác thuốc và vấn đề tồn lưu, thời gian ngừng thuốc đảm bảo an toàn thực phẩm trên động vật. Giáo trình đi sâu vào các nhóm thuốc chống mầm bệnh, thuốc tác động lên hệ cơ quan cùng nhiều vị thuốc đông dược ứng dụng trong điều trị thú y.",
         driveFileId: "1Eu_xa5d4S-Dn4n-z9Z1XP0CTw5nD-TfW"
       },
       {
         id: "book-dlty-basic-clinical",
-        title: "Sách Dược lý Thú Y Cơ Bản & Lâm Sàng",
-        author: "Basic & Clinical Pharmacology",
+        title: "Katzung's Basic & Clinical Pharmacology (16th Edition)",
+        author: "Todd W. Vanderah",
+        year: "2024",
+        publisher: "McGraw Hill · LANGE",
         language: "Tiếng Anh",
         format: "PDF · 140 MB",
-        description: "Tài liệu tham khảo chuyên sâu về Dược lý cơ bản và lâm sàng (bản đầy đủ).",
+        cover: "images/book-dlty-katzung.jpg",
+        summary: "Tài liệu dược lý kinh điển trình bày chuyên sâu cơ chế phân tử, dược động học, độc chất học và ứng dụng lâm sàng của các nhóm thuốc theo từng hệ cơ quan. Sách có hệ thống bảng phân loại thuốc trực quan cùng ca lâm sàng giúp sinh viên củng cố nền tảng dược lý cơ bản và lâm sàng vững chắc.",
         driveFileId: "1G8Jn1tVbUKiN5MiepLkploaXE_1g1Gsk"
       }
     ]
