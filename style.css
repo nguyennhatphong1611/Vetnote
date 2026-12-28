@@ -1325,8 +1325,19 @@ h1, h2, h3, p {
 
 .theme-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
+}
+
+.theme-swatch[data-theme-choice="default"] {
+  grid-column: 1 / -1;
+  justify-content: center;
+}
+
+@media (max-width: 420px) {
+  .theme-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .theme-swatch {
@@ -1467,19 +1478,26 @@ h1, h2, h3, p {
 }
 
 :root[data-theme="gray"] {
-  --bg-white: #FFFFFF;
-  --bg-beige: #E4E4E7;
-  --bg-beige-deep: #D4D4D8;
-  --cover-warm: #A1A1AA;
-  --cover-sand: #D4D4D8;
-  --border: #A1A1AA;
-  --border-strong: #71717A;
-  --ink: #18181B;
-  --ink-hover: #27272A;
-  --ink-muted: #3F3F46;
-  --accent: #3F3F46;
-  --accent-hover: #27272A;
-  --accent-soft: #D4D4D8;
+  --bg-white: #F1F2F5;
+  --bg-beige: #E4E6EB;
+  --bg-beige-deep: #D8DCE3;
+  --cover-warm: #B6BCC8;
+  --cover-sand: #D5D9E2;
+  --border: #C2C7D1;
+  --border-strong: #8D95A5;
+  --ink: #1C1F26;
+  --ink-hover: #2C303A;
+  --ink-muted: #4B5260;
+  --accent: #23262D;
+  --accent-hover: #17191E;
+  --accent-soft: #CFD4DE;
+}
+
+:root[data-theme="gray"] body {
+  background-color: #F1F2F5;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='%2323262D' stroke-opacity='0.085' stroke-width='1.15' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M0 24 H28 L40 36 H68'/%3E%3Cpath d='M84 0 V22 L96 34 H120'/%3E%3Cpath d='M16 120 V92 L30 78 H54 V62'/%3E%3Cpath d='M120 88 H90 L76 74 V50'/%3E%3Ccircle cx='68' cy='36' r='2.4' fill='%2323262D' fill-opacity='0.1'/%3E%3Ccircle cx='54' cy='62' r='2.4' fill='%2323262D' fill-opacity='0.1'/%3E%3Ccircle cx='76' cy='50' r='2.4' fill='%2323262D' fill-opacity='0.1'/%3E%3Ccircle cx='28' cy='24' r='1.8'/%3E%3Crect x='90' y='83' width='9' height='9' rx='1.5'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 120px 120px;
+  background-attachment: fixed;
 }
 
 :root[data-theme="white"] {
@@ -1493,9 +1511,16 @@ h1, h2, h3, p {
   --ink: #0F172A;
   --ink-hover: #334155;
   --ink-muted: #475569;
-  --accent: #18181B;
-  --accent-hover: #3F3F46;
+  --accent: #1E293B;
+  --accent-hover: #334155;
   --accent-soft: #E2E8F0;
+}
+
+:root[data-theme="white"] body {
+  background-color: #FFFFFF;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='%2364748B' stroke-opacity='0.12' stroke-width='1.1' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M0 24 H28 L40 36 H68'/%3E%3Cpath d='M84 0 V22 L96 34 H120'/%3E%3Cpath d='M16 120 V92 L30 78 H54 V62'/%3E%3Cpath d='M120 88 H90 L76 74 V50'/%3E%3Ccircle cx='68' cy='36' r='2.4' fill='%2364748B' fill-opacity='0.14'/%3E%3Ccircle cx='54' cy='62' r='2.4' fill='%2364748B' fill-opacity='0.14'/%3E%3Ccircle cx='76' cy='50' r='2.4' fill='%2364748B' fill-opacity='0.14'/%3E%3Ccircle cx='28' cy='24' r='1.8'/%3E%3Crect x='90' y='83' width='9' height='9' rx='1.5'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 120px 120px;
+  background-attachment: fixed;
 }
 
 /* Vivid global theme surfaces so every color switch stands out immediately */

@@ -715,9 +715,52 @@
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
+  function clearUserDomState() {
+    const textResets = ["profile-name", "profile-mssv", "profile-role", "topbar-user-name"];
+    textResets.forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = "—";
+    });
+    const inputResets = [
+      "profile-dob",
+      "profile-hometown",
+      "profile-email",
+      "change-old-pass",
+      "change-new-pass",
+      "change-confirm-pass"
+    ];
+    inputResets.forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.value = "";
+    });
+    const avatarPreview = document.getElementById("profile-avatar-preview");
+    if (avatarPreview) {
+      avatarPreview.innerHTML = "";
+      avatarPreview.textContent = "";
+    }
+    const topbarAvatar = document.getElementById("topbar-avatar");
+    if (topbarAvatar) {
+      topbarAvatar.innerHTML = "";
+      topbarAvatar.textContent = "";
+    }
+    const removeBtn = document.getElementById("profile-avatar-remove");
+    if (removeBtn) removeBtn.hidden = true;
+    const bookingForm = document.getElementById("booking-form");
+    if (bookingForm) bookingForm.reset();
+    const myBookings = document.getElementById("my-bookings-list");
+    if (myBookings) {
+      myBookings.innerHTML = `<div class="empty-quiet">Đăng nhập để xem và đặt lịch học của bạn.</div>`;
+    }
+    const passErr = document.getElementById("change-pass-error");
+    if (passErr) passErr.hidden = true;
+  }
+
   function enterGuestMode() {
     state.currentUser = null;
+    state.activeCourseId = null;
+    state.activeExam = null;
     stopExamTimer();
+    clearUserDomState();
     document.getElementById("auth-view").hidden = true;
     document.getElementById("app-shell").hidden = false;
 
@@ -833,7 +876,11 @@
   }
 
   function navigateTo(page) {
-    const guestAllowed = page === "home" || page === "courses";
+    const guestAllowed =
+      page === "home" ||
+      page === "courses" ||
+      page === "exams" ||
+      page === "booking";
     if (!state.currentUser && !guestAllowed) {
       openAuthModal("login", "Vui lòng đăng nhập hoặc tạo tài khoản để sử dụng tính năng này.");
       return;
@@ -1240,6 +1287,10 @@
   }
 
   function startExam(examId) {
+    if (!state.currentUser) {
+      openAuthModal("login", "Vui lòng đăng nhập hoặc tạo tài khoản để bắt đầu làm bài thi thử.");
+      return;
+    }
     const exam = (window.VETNOTE_EXAMS || []).find((e) => e.id === examId);
     if (!exam) return;
 
@@ -1420,6 +1471,10 @@
     const form = document.getElementById("booking-form");
     form.addEventListener("submit", (e) => {
       e.preventDefault();
+      if (!state.currentUser) {
+        openAuthModal("login", "Vui lòng đăng nhập hoặc tạo tài khoản để đặt lịch học.");
+        return;
+      }
       const selectedMode = form.querySelector('input[name="book-type"]:checked');
       const booking = {
         id: `bk_${Date.now()}`,
@@ -1453,6 +1508,10 @@
 
   function renderMyBookings() {
     const el = document.getElementById("my-bookings-list");
+    if (!state.currentUser) {
+      el.innerHTML = `<div class="empty-quiet">Đăng nhập để xem và đặt lịch học của bạn.</div>`;
+      return;
+    }
     const list = readStore(STORAGE_KEYS.BOOKINGS, []).filter(
       (b) => b.mssv === state.currentUser.mssv
     );
@@ -1964,7 +2023,10 @@
 
   function renderProfilePage(populateInputs = true) {
     const u = state.currentUser;
-    if (!u) return;
+    if (!u) {
+      clearUserDomState();
+      return;
+    }
     document.getElementById("profile-name").textContent = u.name || "—";
     document.getElementById("profile-mssv").textContent = u.mssv || "—";
     document.getElementById("profile-role").textContent = u.role === "instructor" ? "Giảng viên" : "Sinh viên";
@@ -1988,6 +2050,10 @@
 
     document.querySelectorAll("#theme-picker [data-theme-choice]").forEach((btn) => {
       btn.addEventListener("click", () => {
+        if (!state.currentUser) {
+          openAuthModal("login", "Vui lòng đăng nhập để đổi màu giao diện.");
+          return;
+        }
         const chosen = btn.dataset.themeChoice || "default";
         applyTheme(chosen);
         persistCurrentUserProfile({ theme: chosen }, "Đã đổi màu giao diện");
@@ -1996,6 +2062,11 @@
 
     if (avatarInput) {
       avatarInput.addEventListener("change", async () => {
+        if (!state.currentUser) {
+          avatarInput.value = "";
+          openAuthModal("login", "Vui lòng đăng nhập để cập nhật ảnh đại diện.");
+          return;
+        }
         const file = avatarInput.files && avatarInput.files[0];
         if (!file) return;
         try {
@@ -2010,6 +2081,10 @@
 
     if (avatarRemoveBtn) {
       avatarRemoveBtn.addEventListener("click", () => {
+        if (!state.currentUser) {
+          openAuthModal("login", "Vui lòng đăng nhập để chỉnh sửa hồ sơ.");
+          return;
+        }
         persistCurrentUserProfile({ avatar: "" }, "Đã xóa ảnh đại diện");
       });
     }
@@ -2017,6 +2092,10 @@
     if (infoForm) {
       infoForm.addEventListener("submit", (e) => {
         e.preventDefault();
+        if (!state.currentUser) {
+          openAuthModal("login", "Vui lòng đăng nhập để lưu thông tin hồ sơ.");
+          return;
+        }
         const dob = document.getElementById("profile-dob").value;
         const hometown = document.getElementById("profile-hometown").value.trim();
         const email = document.getElementById("profile-email").value.trim();
@@ -2029,7 +2108,10 @@
         e.preventDefault();
         passErr.hidden = true;
         const u = state.currentUser;
-        if (!u) return;
+        if (!u) {
+          openAuthModal("login", "Vui lòng đăng nhập để đổi mật khẩu.");
+          return;
+        }
 
         const oldPass = document.getElementById("change-old-pass").value;
         const newPass = document.getElementById("change-new-pass").value;

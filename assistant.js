@@ -214,29 +214,49 @@
       .vn-ai-fab.is-flying {
         bottom: 74px;
       }
-      /* Slow gentle patrol inside bottom-right zone (pauses on hover & when open) */
-      .vn-ai-fab:not(.is-perched) {
-        animation: vn-patrol-walk 11s ease-in-out infinite;
-      }
-      .vn-ai-fab.is-flying:not(.is-perched) {
-        animation: vn-patrol-fly 10s ease-in-out infinite;
-      }
       .vn-ai-fab:not(.is-perched):hover {
-        animation-play-state: paused;
         filter: drop-shadow(0 8px 14px rgba(38, 29, 23, 0.22));
       }
-      .vn-ai-fab:not(.is-perched):hover .vn-bird-svg {
-        transform: scale(1.08);
+      .vn-ai-fab:not(.is-perched):hover .vn-bird-bob {
+        transform: scale(1.07);
       }
       .vn-bird-bob {
+        position: relative;
         display: block;
-        animation: vn-ground-step 1.6s ease-in-out infinite;
+        transition: transform 0.22s ease;
       }
-      .vn-ai-fab.is-flying .vn-bird-bob {
-        animation: vn-bird-hover 2.2s ease-in-out infinite;
+      .vn-ai-fab.is-walking:not(.is-flying):not(.is-perched) .vn-bird-bob {
+        animation: vn-ground-step 0.54s ease-in-out infinite;
+      }
+      .vn-ai-fab.is-flying:not(.is-perched) .vn-bird-bob {
+        animation: vn-bird-hover 2.1s ease-in-out infinite;
       }
       .vn-ai-fab.is-perched .vn-bird-bob {
         animation: vn-bird-perch-bob 1.8s ease-in-out infinite;
+      }
+      /* Cute idle gestures when standing still */
+      .vn-ai-fab.gesture-happy:not(.is-perched) .vn-bird-bob {
+        animation: vn-gesture-happy 0.95s ease-in-out 2;
+      }
+      .vn-ai-fab.gesture-curious:not(.is-perched) .vn-bird-bob {
+        animation: vn-gesture-curious 1.4s ease-in-out 1;
+      }
+      .vn-ai-fab.gesture-wave:not(.is-perched) .vn-bird-bob {
+        animation: vn-gesture-wave 1.1s ease-in-out 2;
+      }
+      .vn-mascot-emote {
+        position: absolute;
+        top: -12px;
+        left: 50%;
+        transform: translateX(-50%) scale(0.4);
+        font-size: 13px;
+        line-height: 1;
+        pointer-events: none;
+        opacity: 0;
+        user-select: none;
+      }
+      .vn-ai-fab.show-emote:not(.is-perched) .vn-mascot-emote {
+        animation: vn-emote-pop 1.5s ease-out forwards;
       }
       .vn-bird-svg {
         width: 68px;
@@ -244,10 +264,23 @@
         display: block;
         overflow: visible;
         filter: drop-shadow(0 5px 9px rgba(38, 29, 23, 0.18));
-        transition: transform 0.36s ease;
+        transition: transform 0.28s ease;
       }
+      .vn-ai-fab.facing-right:not(.is-perched) .vn-bird-svg,
       .vn-ai-fab.is-perched .vn-bird-svg {
         transform: scaleX(-1);
+      }
+      /* Leg walking swing (active only while walking) */
+      .vn-leg-a,
+      .vn-leg-b {
+        transform-box: fill-box;
+        transform-origin: 50% 0%;
+      }
+      .vn-ai-fab.is-walking:not(.is-perched) .vn-leg-a {
+        animation: vn-leg-swing-a 0.54s ease-in-out infinite;
+      }
+      .vn-ai-fab.is-walking:not(.is-perched) .vn-leg-b {
+        animation: vn-leg-swing-b 0.54s ease-in-out infinite;
       }
       .vn-bird-wing-back {
         transform-origin: 35px 25px;
@@ -260,6 +293,10 @@
       .vn-bird-tail {
         transform-origin: 50px 35px;
         animation: vn-tail-wag 0.72s ease-in-out infinite alternate;
+      }
+      .vn-ai-fab.gesture-happy .vn-bird-tail,
+      .vn-ai-fab.gesture-wave .vn-bird-tail {
+        animation-duration: 0.26s;
       }
       .vn-ai-fab-label {
         display: inline-flex;
@@ -287,20 +324,20 @@
         background: #3B82F6;
         flex-shrink: 0;
       }
-      @keyframes vn-patrol-walk {
+      @keyframes vn-leg-swing-a {
         0%, 100% {
-          right: 22px;
+          transform: rotate(22deg);
         }
         50% {
-          right: 98px;
+          transform: rotate(-22deg);
         }
       }
-      @keyframes vn-patrol-fly {
+      @keyframes vn-leg-swing-b {
         0%, 100% {
-          right: 22px;
+          transform: rotate(-22deg);
         }
         50% {
-          right: 112px;
+          transform: rotate(22deg);
         }
       }
       @keyframes vn-ground-step {
@@ -308,7 +345,64 @@
           transform: translateY(0px) rotate(-1.5deg);
         }
         50% {
-          transform: translateY(-3px) rotate(1.5deg);
+          transform: translateY(-3.5px) rotate(1.5deg);
+        }
+      }
+      @keyframes vn-gesture-happy {
+        0%, 100% {
+          transform: translateY(0px) scaleY(1) scaleX(1);
+        }
+        20% {
+          transform: translateY(1px) scaleY(0.92) scaleX(1.06);
+        }
+        50% {
+          transform: translateY(-10px) scaleY(1.06) scaleX(0.96);
+        }
+        75% {
+          transform: translateY(0px) scaleY(0.95) scaleX(1.04);
+        }
+      }
+      @keyframes vn-gesture-curious {
+        0%, 100% {
+          transform: rotate(0deg);
+        }
+        28% {
+          transform: rotate(-9deg) translateY(-1px);
+        }
+        68% {
+          transform: rotate(8deg) translateY(-1px);
+        }
+      }
+      @keyframes vn-gesture-wave {
+        0%, 100% {
+          transform: translateY(0px) rotate(0deg);
+        }
+        25% {
+          transform: translateY(-4px) rotate(-6deg);
+        }
+        55% {
+          transform: translateY(-5px) rotate(6deg);
+        }
+        80% {
+          transform: translateY(-2px) rotate(-3deg);
+        }
+      }
+      @keyframes vn-emote-pop {
+        0% {
+          opacity: 0;
+          transform: translate(-50%, 6px) scale(0.4);
+        }
+        25% {
+          opacity: 1;
+          transform: translate(-50%, -4px) scale(1.1);
+        }
+        75% {
+          opacity: 1;
+          transform: translate(-50%, -12px) scale(1);
+        }
+        100% {
+          opacity: 0;
+          transform: translate(-50%, -18px) scale(0.8);
         }
       }
       @keyframes vn-bird-hover {
@@ -559,22 +653,6 @@
         .vn-ai-fab.is-flying {
           bottom: 66px;
         }
-        @keyframes vn-patrol-walk {
-          0%, 100% {
-            right: 14px;
-          }
-          50% {
-            right: 54px;
-          }
-        }
-        @keyframes vn-patrol-fly {
-          0%, 100% {
-            right: 14px;
-          }
-          50% {
-            right: 58px;
-          }
-        }
         .vn-bird-svg {
           width: 60px;
           height: 52px;
@@ -600,7 +678,7 @@
   }
 
   function getMascotSvg(theme) {
-    // All mascots face LEFT by default (matching perched flip behavior)
+    // All mascots face LEFT by default (flipped via scaleX(-1) when moving right or perched)
     if (theme === "red") {
       // Mèo đỏ bốc lửa (kiểu Mèo Anh lông ngắn)
       return `
@@ -609,6 +687,8 @@
             <path d="M51 42 C63 38, 66 24, 58 20 C60 28, 56 35, 48 37 Z" fill="#B91C1C" />
             <path d="M58 20 C62 15, 67 16, 65 23 C63 21, 61 21, 58 20 Z" fill="#F97316" />
           </g>
+          <g class="vn-leg-b"><rect x="31" y="50" width="5" height="8" rx="2.5" fill="#991B1B" /></g>
+          <g class="vn-leg-a"><rect x="44" y="50" width="5" height="8" rx="2.5" fill="#991B1B" /></g>
           <ellipse cx="38" cy="43" rx="16" ry="11.5" fill="#DC2626" />
           <ellipse cx="33" cy="46" rx="9" ry="6.5" fill="#FCA5A5" opacity="0.65" />
           <circle cx="24" cy="27" r="13.5" fill="#DC2626" />
@@ -623,8 +703,8 @@
           <polygon points="21,31.5 23.2,33.5 25,31.5" fill="#7F1D1D" />
           <path d="M23.2 33.5 C21.5 35.5, 19.5 35, 19 33.5 M23.2 33.5 C24.8 35.5, 26.8 35, 27.2 33.5" stroke="#450A0A" stroke-width="1.2" stroke-linecap="round" />
           <path d="M12 31 L6 30 M12 33.5 L6.5 35" stroke="#7F1D1D" stroke-width="1.1" stroke-linecap="round" />
-          <rect x="27" y="51" width="5.5" height="7" rx="2.7" fill="#B91C1C" />
-          <rect x="40" y="51" width="5.5" height="7" rx="2.7" fill="#B91C1C" />
+          <g class="vn-leg-a"><rect x="26" y="50" width="5.5" height="8" rx="2.7" fill="#B91C1C" /></g>
+          <g class="vn-leg-b"><rect x="39" y="50" width="5.5" height="8" rx="2.7" fill="#B91C1C" /></g>
           <path d="M21 15 C22 10, 26 9, 27 14 C25 13, 23 13, 21 15 Z" fill="#F97316" />
         </svg>`;
     }
@@ -633,6 +713,9 @@
       return `
         <svg class="vn-bird-svg" viewBox="0 0 72 62" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
           <path d="M29 12 C28 6, 33 5, 34 11 C36 6, 40 7, 38 13" fill="#F97316" />
+          <g class="vn-leg-b">
+            <path d="M41 50 L41 57 M41 57 L37 58 M41 57 L44 57" stroke="#EA580C" stroke-width="2.2" stroke-linecap="round" />
+          </g>
           <ellipse cx="36" cy="36" rx="18" ry="16" fill="#FACC15" />
           <ellipse cx="31" cy="40" rx="11" ry="9" fill="#FEF08A" />
           <circle cx="26" cy="24" r="11.5" fill="#FACC15" />
@@ -643,8 +726,9 @@
           <g class="vn-bird-wing-front">
             <path d="M35 32 C44 26, 52 33, 47 41 C43 44, 37 42, 34 37 Z" fill="#EAB308" />
           </g>
-          <path d="M31 51 L29 57 M29 57 L25 57 M29 57 L32 58" stroke="#EA580C" stroke-width="2.1" stroke-linecap="round" />
-          <path d="M41 51 L41 57 M41 57 L37 58 M41 57 L44 57" stroke="#EA580C" stroke-width="2.1" stroke-linecap="round" />
+          <g class="vn-leg-a">
+            <path d="M31 50 L29 57 M29 57 L25 57 M29 57 L32 58" stroke="#EA580C" stroke-width="2.2" stroke-linecap="round" />
+          </g>
         </svg>`;
     }
     if (theme === "green") {
@@ -656,6 +740,8 @@
             <circle cx="60" cy="23" r="2.2" fill="#451A03" />
             <circle cx="61.5" cy="31" r="2" fill="#451A03" />
           </g>
+          <g class="vn-leg-b"><rect x="32" y="50" width="5" height="8" rx="2.5" fill="#B45309" /></g>
+          <g class="vn-leg-a"><rect x="45" y="50" width="5" height="8" rx="2.5" fill="#B45309" /></g>
           <ellipse cx="38" cy="43" rx="16.5" ry="11.5" fill="#F59E0B" />
           <circle cx="38" cy="39" r="2.3" fill="#451A03" />
           <circle cx="45" cy="42" r="2.5" fill="#451A03" />
@@ -675,8 +761,8 @@
           <circle cx="25.8" cy="24.8" r="0.8" fill="#FFFFFF" />
           <ellipse cx="21" cy="30" rx="2.1" ry="1.4" fill="#451A03" />
           <path d="M21 31.4 C19.5 33, 18 32.8, 17.5 31.8 M21 31.4 C22.5 33, 24 32.8, 24.5 31.8" stroke="#451A03" stroke-width="1.2" stroke-linecap="round" />
-          <rect x="27" y="51" width="5.5" height="7" rx="2.7" fill="#D97706" />
-          <rect x="41" y="51" width="5.5" height="7" rx="2.7" fill="#D97706" />
+          <g class="vn-leg-a"><rect x="26" y="50" width="5.5" height="8" rx="2.7" fill="#D97706" /></g>
+          <g class="vn-leg-b"><rect x="40" y="50" width="5.5" height="8" rx="2.7" fill="#D97706" /></g>
         </svg>`;
     }
     if (theme === "blue") {
@@ -710,14 +796,14 @@
           <circle cx="36" cy="5.5" r="3" fill="#38BDF8" />
           <rect x="19" y="14" width="34" height="22" rx="7" fill="#27272A" stroke="#52525B" stroke-width="1.5" />
           <rect x="23.5" y="19" width="25" height="11" rx="4" fill="#18181B" />
-          <circle cx="30" cy="24.5" r="2.7" fill="#38BDF8" />
-          <circle cx="42" cy="24.5" r="2.7" fill="#38BDF8" />
+          <circle cx="29" cy="24.5" r="2.7" fill="#38BDF8" />
+          <circle cx="40.5" cy="24.5" r="2.7" fill="#38BDF8" />
           <rect x="14" y="21" width="5" height="8" rx="2" fill="#52525B" />
           <rect x="53" y="21" width="5" height="8" rx="2" fill="#52525B" />
-          <rect x="23" y="38" width="26" height="14" rx="4.5" fill="#3F3F46" />
+          <rect x="23" y="38" width="26" height="13" rx="4.5" fill="#3F3F46" />
           <rect x="31" y="42" width="10" height="5" rx="2" fill="#38BDF8" opacity="0.85" />
-          <rect x="26" y="52" width="6.5" height="6.5" rx="2" fill="#27272A" />
-          <rect x="39.5" y="52" width="6.5" height="6.5" rx="2" fill="#27272A" />
+          <g class="vn-leg-a"><rect x="26" y="50" width="6.5" height="8.5" rx="2.2" fill="#27272A" /></g>
+          <g class="vn-leg-b"><rect x="39.5" y="50" width="6.5" height="8.5" rx="2.2" fill="#27272A" /></g>
         </svg>`;
     }
     if (theme === "white") {
@@ -728,14 +814,14 @@
           <circle cx="36" cy="5.5" r="3" fill="#2563EB" />
           <rect x="19" y="14" width="34" height="22" rx="7" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.6" />
           <rect x="23.5" y="19" width="25" height="11" rx="4" fill="#0F172A" />
-          <circle cx="30" cy="24.5" r="2.7" fill="#60A5FA" />
-          <circle cx="42" cy="24.5" r="2.7" fill="#60A5FA" />
+          <circle cx="29" cy="24.5" r="2.7" fill="#60A5FA" />
+          <circle cx="40.5" cy="24.5" r="2.7" fill="#60A5FA" />
           <rect x="14" y="21" width="5" height="8" rx="2" fill="#CBD5E1" />
           <rect x="53" y="21" width="5" height="8" rx="2" fill="#CBD5E1" />
-          <rect x="23" y="38" width="26" height="14" rx="4.5" fill="#F1F5F9" stroke="#94A3B8" stroke-width="1.3" />
+          <rect x="23" y="38" width="26" height="13" rx="4.5" fill="#F1F5F9" stroke="#94A3B8" stroke-width="1.3" />
           <rect x="31" y="42" width="10" height="5" rx="2" fill="#2563EB" opacity="0.85" />
-          <rect x="26" y="52" width="6.5" height="6.5" rx="2" fill="#CBD5E1" stroke="#64748B" stroke-width="1" />
-          <rect x="39.5" y="52" width="6.5" height="6.5" rx="2" fill="#CBD5E1" stroke="#64748B" stroke-width="1" />
+          <g class="vn-leg-a"><rect x="26" y="50" width="6.5" height="8.5" rx="2.2" fill="#CBD5E1" stroke="#64748B" stroke-width="1" /></g>
+          <g class="vn-leg-b"><rect x="39.5" y="50" width="6.5" height="8.5" rx="2.2" fill="#CBD5E1" stroke="#64748B" stroke-width="1" /></g>
         </svg>`;
     }
     // Default: Cún Doberman nâu lớn, chững chạc
@@ -743,6 +829,14 @@
       <svg class="vn-bird-svg" viewBox="0 0 72 62" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
         <g class="vn-bird-tail">
           <path d="M51 39 L60 33" stroke="#3E2723" stroke-width="4" stroke-linecap="round" />
+        </g>
+        <g class="vn-leg-b">
+          <rect x="32" y="43" width="4.5" height="14.5" rx="2.2" fill="#3E2723" />
+          <rect x="32" y="53.5" width="4.5" height="4" rx="1.8" fill="#A47B52" />
+        </g>
+        <g class="vn-leg-a">
+          <rect x="49" y="43" width="4.5" height="14.5" rx="2.2" fill="#3E2723" />
+          <rect x="49" y="53.5" width="4.5" height="4" rx="1.8" fill="#A47B52" />
         </g>
         <path d="M24 31 L50 32 C54 32, 56 38, 52 44 L25 45 Z" fill="#4E342E" />
         <path d="M24 31 C20 31, 19 39, 25 45 L33 44 C31 38, 30 33, 24 31 Z" fill="#9A7150" />
@@ -755,11 +849,14 @@
         <circle cx="20.5" cy="21" r="1.8" fill="#1F1916" />
         <circle cx="19.9" cy="20.5" r="0.6" fill="#FFFFFF" />
         <rect x="20" y="28.5" width="12" height="3.2" rx="1.6" fill="#9A7150" />
-        <rect x="26" y="44" width="5" height="14" rx="2.2" fill="#4E342E" />
-        <rect x="26" y="54" width="5" height="4" rx="1.8" fill="#C49A6C" />
-        <rect x="33" y="44" width="4.5" height="13.5" rx="2.2" fill="#3E2723" />
-        <rect x="46" y="43" width="5" height="15" rx="2.2" fill="#4E342E" />
-        <rect x="46" y="54" width="5" height="4" rx="1.8" fill="#C49A6C" />
+        <g class="vn-leg-a">
+          <rect x="26" y="43" width="5" height="15" rx="2.2" fill="#4E342E" />
+          <rect x="26" y="54" width="5" height="4" rx="1.8" fill="#C49A6C" />
+        </g>
+        <g class="vn-leg-b">
+          <rect x="44" y="43" width="5" height="15" rx="2.2" fill="#4E342E" />
+          <rect x="44" y="54" width="5" height="4" rx="1.8" fill="#C49A6C" />
+        </g>
       </svg>`;
   }
 
@@ -772,7 +869,10 @@
     fab.className = "vn-ai-fab";
     fab.setAttribute("aria-label", "Mở Pòn Pon AI");
     fab.innerHTML = `
-      <span class="vn-bird-bob" id="vn-mascot-slot">${getMascotSvg(getActiveTheme())}</span>
+      <span class="vn-bird-bob">
+        <span class="vn-mascot-emote" id="vn-mascot-emote" aria-hidden="true"></span>
+        <span id="vn-mascot-slot">${getMascotSvg(getActiveTheme())}</span>
+      </span>
       <span class="vn-ai-fab-label"><span class="vn-ai-fab-dot" aria-hidden="true"></span>Pòn Pon AI</span>`;
 
     const panel = document.createElement("aside");
@@ -907,6 +1007,8 @@
     }
 
     function positionBirdOnHeader(instant) {
+      fab.classList.remove("is-walking", "gesture-happy", "gesture-curious", "gesture-wave", "show-emote");
+      fab.style.right = "";
       const isMobile = window.innerWidth <= 520;
       const isFlying = fab.classList.contains("is-flying");
       const fabRight = isMobile ? 14 : 22;
@@ -958,7 +1060,94 @@
     function returnBirdHome() {
       fab.classList.remove("is-perched");
       fab.style.transform = "";
+      fab.style.right = `${patrolBaseRight() + patrolOffset}px`;
     }
+
+    // ---- Lively Patrol Controller (walk legs, turn left/right, cute idle gestures) ----
+    const emoteEl = document.getElementById("vn-mascot-emote");
+    const CUTE_GESTURES = ["gesture-happy", "gesture-curious", "gesture-wave"];
+    const CUTE_EMOTES = ["♥", "✦", "♪", "★"];
+    let patrolOffset = 0; // px moved left from base right edge (0..maxOffset)
+    let patrolTarget = 0;
+    let patrolPhase = "idle"; // "walk" | "idle"
+    let patrolPhaseUntil = performance.now() + 1800;
+    let patrolHovered = false;
+    let patrolLastTs = performance.now();
+
+    function patrolBaseRight() {
+      return window.innerWidth <= 520 ? 14 : 22;
+    }
+
+    function patrolMaxOffset() {
+      return window.innerWidth <= 520 ? 56 : 118;
+    }
+
+    function clearIdleGestures() {
+      fab.classList.remove("gesture-happy", "gesture-curious", "gesture-wave", "show-emote");
+    }
+
+    function triggerCuteGesture() {
+      clearIdleGestures();
+      const g = CUTE_GESTURES[Math.floor(Math.random() * CUTE_GESTURES.length)];
+      fab.classList.add(g);
+      if (emoteEl && Math.random() < 0.72) {
+        emoteEl.textContent = CUTE_EMOTES[Math.floor(Math.random() * CUTE_EMOTES.length)];
+        void emoteEl.offsetWidth;
+        fab.classList.add("show-emote");
+      }
+    }
+
+    fab.addEventListener("pointerenter", () => {
+      patrolHovered = true;
+      fab.classList.remove("is-walking");
+    });
+    fab.addEventListener("pointerleave", () => {
+      patrolHovered = false;
+      patrolLastTs = performance.now();
+    });
+
+    function stepPatrol(now) {
+      const dt = Math.min(0.08, Math.max(0, (now - patrolLastTs) / 1000));
+      patrolLastTs = now;
+
+      if (!isOpen && !patrolHovered) {
+        const maxOff = patrolMaxOffset();
+        if (patrolOffset > maxOff) patrolOffset = maxOff;
+
+        if (patrolPhase === "walk") {
+          const diff = patrolTarget - patrolOffset;
+          const speed = window.innerWidth <= 520 ? 18 : 25; // slow & easy to click
+          if (Math.abs(diff) <= 1.2) {
+            patrolOffset = patrolTarget;
+            fab.style.right = `${patrolBaseRight() + patrolOffset}px`;
+            fab.classList.remove("is-walking");
+            patrolPhase = "idle";
+            patrolPhaseUntil = now + 2400 + Math.random() * 1900;
+            triggerCuteGesture();
+          } else {
+            const dir = diff > 0 ? 1 : -1;
+            // Moving LEFT increases right-offset (dir > 0) -> face left (remove facing-right)
+            // Moving RIGHT decreases right-offset (dir < 0) -> face right (add facing-right)
+            fab.classList.toggle("facing-right", dir < 0);
+            fab.classList.add("is-walking");
+            clearIdleGestures();
+            patrolOffset += dir * Math.min(Math.abs(diff), speed * dt);
+            fab.style.right = `${patrolBaseRight() + patrolOffset}px`;
+          }
+        } else if (now >= patrolPhaseUntil) {
+          clearIdleGestures();
+          // Pick a new spot at least 26px away so the walk looks natural
+          let nextTarget = Math.random() * maxOff;
+          if (Math.abs(nextTarget - patrolOffset) < 26) {
+            nextTarget = patrolOffset > maxOff / 2 ? Math.random() * (maxOff * 0.35) : maxOff * (0.65 + Math.random() * 0.35);
+          }
+          patrolTarget = Math.round(nextTarget);
+          patrolPhase = "walk";
+        }
+      }
+      requestAnimationFrame(stepPatrol);
+    }
+    requestAnimationFrame(stepPatrol);
 
     function togglePanel(forceOpen) {
       isOpen = typeof forceOpen === "boolean" ? forceOpen : !isOpen;
