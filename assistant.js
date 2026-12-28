@@ -345,6 +345,12 @@
         padding: 13px 15px;
         background: var(--ink, #261D17);
         color: #FFFFFF;
+        cursor: grab;
+        user-select: none;
+        touch-action: none;
+      }
+      .vn-ai-header.is-dragging {
+        cursor: grabbing;
       }
       .vn-ai-header-brand {
         display: flex;
@@ -553,12 +559,12 @@
     panel.setAttribute("aria-label", "Pòn Pon AI");
     panel.setAttribute("aria-hidden", "true");
     panel.innerHTML = `
-      <div class="vn-ai-header">
+      <div class="vn-ai-header" id="vn-ai-header" title="Giữ và kéo sang trái hoặc phải để di chuyển khung chat">
         <div class="vn-ai-header-brand">
           <div class="vn-bird-perch" id="vn-bird-perch" aria-hidden="true"></div>
           <div>
             <div class="vn-ai-header-title">Pòn Pon AI</div>
-            <div class="vn-ai-header-sub">Hướng dẫn VetNote · Sách tham khảo · Ôn tập</div>
+            <div class="vn-ai-header-sub">Giữ thanh này kéo trái/phải để di chuyển</div>
           </div>
         </div>
         <div class="vn-ai-header-actions">
@@ -581,6 +587,7 @@
     document.body.appendChild(fab);
     document.body.appendChild(panel);
 
+    const headerEl = document.getElementById("vn-ai-header");
     const msgBox = document.getElementById("vn-ai-messages");
     const chipsBox = document.getElementById("vn-ai-chips");
     const form = document.getElementById("vn-ai-form");
@@ -589,6 +596,51 @@
     const closeBtn = document.getElementById("vn-ai-close");
     const resetBtn = document.getElementById("vn-ai-reset");
     const birdSvg = fab.querySelector(".vn-bird-svg");
+
+    const POS_STORAGE_KEY = "vetnote_ai_panel_left_v1";
+    let customPanelLeft = null;
+    try {
+      const savedLeft = sessionStorage.getItem(POS_STORAGE_KEY);
+      if (savedLeft !== null && !Number.isNaN(Number(savedLeft))) {
+        customPanelLeft = Number(savedLeft);
+      }
+    } catch {
+      // ignore
+    }
+
+    function getPanelWidth() {
+      return panel.offsetWidth || Math.min(400, window.innerWidth - 24);
+    }
+
+    function clampPanelLeft(leftVal) {
+      const margin = 8;
+      const maxLeft = Math.max(margin, window.innerWidth - getPanelWidth() - margin);
+      return Math.min(Math.max(margin, Math.round(leftVal)), maxLeft);
+    }
+
+    function getPanelLeft() {
+      if (window.innerWidth <= 520) return 0;
+      if (customPanelLeft !== null) return clampPanelLeft(customPanelLeft);
+      return Math.max(8, window.innerWidth - 20 - getPanelWidth());
+    }
+
+    function applyPanelHorizontalPos() {
+      if (window.innerWidth <= 520) {
+        panel.style.left = "";
+        panel.style.right = "";
+        return;
+      }
+      if (customPanelLeft !== null) {
+        customPanelLeft = clampPanelLeft(customPanelLeft);
+        panel.style.left = `${customPanelLeft}px`;
+        panel.style.right = "auto";
+      } else {
+        panel.style.left = "";
+        panel.style.right = "";
+      }
+    }
+
+    applyPanelHorizontalPos();
 
     function renderMessages() {
       msgBox.innerHTML = messages
@@ -618,9 +670,8 @@
       const baseCx = window.innerWidth - fabRight - fabWidth / 2;
       const baseCy = window.innerHeight - fabBottom - fabHeight + 4 + birdHeight / 2;
 
-      const panelWidth = panel.offsetWidth || Math.min(400, window.innerWidth - 24);
       const panelHeight = panel.offsetHeight || Math.min(540, window.innerHeight - 80);
-      const panelLeft = isMobile ? 0 : window.innerWidth - 20 - panelWidth;
+      const panelLeft = getPanelLeft();
       const panelTop = window.innerHeight - panelHeight;
 
       const targetCx = panelLeft + 15 + 22;
@@ -647,6 +698,7 @@
 
     function togglePanel(forceOpen) {
       isOpen = typeof forceOpen === "boolean" ? forceOpen : !isOpen;
+      applyPanelHorizontalPos();
       panel.classList.toggle("is-open", isOpen);
       panel.setAttribute("aria-hidden", String(!isOpen));
       fab.setAttribute("aria-label", isOpen ? "Thu gọn Pòn Pon AI" : "Mở Pòn Pon AI");
@@ -659,7 +711,63 @@
       }
     }
 
+    let isDragging = false;
+    let dragStartX = 0;
+    let dragStartLeft = 0;
+
+    if (headerEl) {
+      headerEl.addEventListener("pointerdown", (e) => {
+        if (!isOpen || window.innerWidth <= 520) return;
+        if (e.target.closest("button")) return;
+        isDragging = true;
+        dragStartX = e.clientX;
+        dragStartLeft = getPanelLeft();
+        headerEl.classList.add("is-dragging");
+        if (headerEl.setPointerCapture) {
+          try {
+            headerEl.setPointerCapture(e.pointerId);
+          } catch {
+            // ignore
+          }
+        }
+        e.preventDefault();
+      });
+
+      headerEl.addEventListener("pointermove", (e) => {
+        if (!isDragging) return;
+        const deltaX = e.clientX - dragStartX;
+        customPanelLeft = clampPanelLeft(dragStartLeft + deltaX);
+        panel.style.left = `${customPanelLeft}px`;
+        panel.style.right = "auto";
+        positionBirdOnHeader(true);
+      });
+
+      const stopDrag = (e) => {
+        if (!isDragging) return;
+        isDragging = false;
+        headerEl.classList.remove("is-dragging");
+        if (headerEl.releasePointerCapture && e && typeof e.pointerId === "number") {
+          try {
+            headerEl.releasePointerCapture(e.pointerId);
+          } catch {
+            // ignore
+          }
+        }
+        try {
+          if (customPanelLeft !== null) {
+            sessionStorage.setItem(POS_STORAGE_KEY, String(customPanelLeft));
+          }
+        } catch {
+          // ignore
+        }
+      };
+
+      headerEl.addEventListener("pointerup", stopDrag);
+      headerEl.addEventListener("pointercancel", stopDrag);
+    }
+
     window.addEventListener("resize", () => {
+      applyPanelHorizontalPos();
       if (isOpen) positionBirdOnHeader(true);
     });
 
