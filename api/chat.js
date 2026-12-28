@@ -169,6 +169,7 @@ module.exports = async function handler(req, res) {
   let lastStatus = 500;
   let lastErrorMsg = "Không thể kết nối tới Gemini API.";
   let sawRateLimit = false;
+  const attemptErrors = [];
 
   for (const provider of providers) {
     for (const model of GEMINI_MODELS) {
@@ -188,6 +189,7 @@ module.exports = async function handler(req, res) {
 
         lastStatus = result.status;
         lastErrorMsg = result.data?.error?.message || lastErrorMsg;
+        attemptErrors.push(`${provider}/${model}: ${result.status} ${result.data?.error?.status || result.data?.error?.message || ""}`.trim());
 
         if (result.status === 429) {
           sawRateLimit = true;
@@ -199,6 +201,7 @@ module.exports = async function handler(req, res) {
         }
       } catch (err) {
         lastErrorMsg = err?.message || lastErrorMsg;
+        attemptErrors.push(`${provider}/${model}: ${lastErrorMsg}`);
       }
     }
   }
@@ -213,6 +216,6 @@ module.exports = async function handler(req, res) {
   return res.status(lastStatus >= 400 ? lastStatus : 502).json({
     error: lastStatus === 401 || lastStatus === 403 ? "INVALID_API_KEY" : "UPSTREAM_ERROR",
     status: lastStatus,
-    message: lastErrorMsg
+    message: attemptErrors.slice(0, 2).join(" | ") || lastErrorMsg
   });
 };

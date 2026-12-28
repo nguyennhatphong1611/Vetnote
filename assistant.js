@@ -160,7 +160,7 @@
     };
   }
 
-  function localFallbackReply(question, reasonCode) {
+  function localFallbackReply(question, reasonCode, detailMsg) {
     const q = question.toLowerCase();
     let answer = "";
 
@@ -175,7 +175,7 @@
         "Để xem sách tham khảo môn **Dược lý thú y**:\n- Vào mục **Khóa học** → chọn **Dược lý thú y** → mở tab **Sách đọc thêm**.\n- Bấm vào tên từng cuốn để xem thông tin thư mục, nhận xét và hướng dẫn cách đọc (nên bắt đầu từ *Giáo trình Dược lý học Thú y* của Phạm Khắc Hiếu, sau đó đào sâu cơ chế với *Katzung* và tra liều lâm sàng với *Plumb's*).";
     } else if (q.includes("hướng dẫn") || q.includes("sử dụng") || q.includes("web")) {
       answer =
-        "VetNote có 5 khu vực chính trên thanh menu:\n- **Trang chủ:** Xem nhanh khóa học, thông báo, bài thi đã làm và câu hỏi hay sai.\n- **Khóa học:** Xem bài giảng theo tuần, **Sách đọc thêm**, lịch học và bài kiểm tra.\n- **Thi thử:** Làm đề trắc nghiệm bấm giờ.\n- **Đặt lịch học:** Đăng ký buổi học/ôn thi theo khung giờ.\n- **Hồ sơ:** Đổi ảnh đại diện, cập nhật thông tin, đổi mật khẩu và chọn 10 màu giao diện.";
+        "VetNote có 5 khu vực chính trên thanh menu:\n- **Trang chủ:** Xem nhanh khóa học, thông báo, bài thi đã làm và câu hỏi hay sai.\n- **Khóa học:** Xem bài giảng theo tuần, **Sách đọc thêm**, lịch học và bài kiểm tra.\n- **Thi thử:** Làm đề trắc nghiệm bấm giờ.\n- **Đặt lịch học:** Đăng ký buổi học/ôn thi theo khung giờ.\n- **Hồ sơ:** Đổi ảnh đại diện, cập nhật thông tin, đổi mật khẩu và chọn 7 màu giao diện.";
     } else {
       answer =
         "Hiện trợ lý AI đang tạm gián đoạn kết nối. Bạn có thể xem nhanh các mục **Khóa học**, **Sách đọc thêm**, **Thi thử**, **Đặt lịch học** hoặc **Hồ sơ** trên thanh menu chính, hoặc thử hỏi lại sau ít giây nhé.";
@@ -183,7 +183,10 @@
 
     if (reasonCode === "MISSING_API_KEY") {
       answer +=
-        "\n\n*(Ghi chú cho quản trị viên: Chưa gắn biến `GEMINI_API_KEY` trong phần Environment Variables của Vercel nên trợ lý đang chạy ở chế độ hướng dẫn cơ bản.)*";
+        "\n\n*(Ghi chú kỹ thuật: Chưa gắn biến `GEMINI_API_KEY` trong Environment Variables của Vercel.)*";
+    } else if (reasonCode || detailMsg) {
+      const cleanDetail = String(detailMsg || "").slice(0, 180);
+      answer += `\n\n*(Mã chẩn đoán: ${reasonCode || "ERROR"}${cleanDetail ? ` — ${cleanDetail}` : ""})*`;
     }
     return answer;
   }
@@ -1409,15 +1412,16 @@
             text: data.message || "Trợ lý đang hơi đông người hỏi, bạn đợi vài giây rồi thử lại nhé."
           });
         } else {
+          const code = data.error || `HTTP_${res.status}`;
           messages.push({
             role: "assistant",
-            text: localFallbackReply(clean, data.error)
+            text: localFallbackReply(clean, code, data.message || res.statusText || "")
           });
         }
-      } catch {
+      } catch (err) {
         messages.push({
           role: "assistant",
-          text: localFallbackReply(clean, "NETWORK_ERROR")
+          text: localFallbackReply(clean, "NETWORK_ERROR", err && err.message ? err.message : "")
         });
       } finally {
         isSending = false;
