@@ -1,12 +1,13 @@
 /* =========================================================
    VetNote — Tab Sách đọc thêm (Danh mục -> Chi tiết sách)
-   Fix lỗi mất sách khi đồng bộ nền & lỗi hiện lẫn tab
+   Fix triệt để lỗi đơ màn hình, mất sách khi sync nền & hiện lẫn tab
    ========================================================= */
 (function () {
   "use strict";
 
   let renderedCourseId = null;
   let selectedBookId = null;
+  let isSyncing = false;
 
   function esc(str) {
     return String(str ?? "")
@@ -28,6 +29,13 @@
       list.find((c) => title && c.title === title) ||
       null
     );
+  }
+
+  function setHidden(el, shouldHide) {
+    if (!el) return;
+    if (el.hidden !== shouldHide) {
+      el.hidden = shouldHide;
+    }
   }
 
   function renderBookList(panel, books) {
@@ -126,29 +134,34 @@
   }
 
   function syncBooksPanelState() {
-    const detailPage = document.getElementById("page-course-detail");
-    const booksPanel = document.getElementById("course-tab-books");
-    const booksBtn = detailPage ? detailPage.querySelector('[data-course-tab="books"]') : null;
-    if (!detailPage || !booksPanel || !booksBtn) return;
+    if (isSyncing) return;
+    isSyncing = true;
+    try {
+      const detailPage = document.getElementById("page-course-detail");
+      const booksPanel = document.getElementById("course-tab-books");
+      const booksBtn = detailPage ? detailPage.querySelector('[data-course-tab="books"]') : null;
+      if (!detailPage || !booksPanel || !booksBtn) return;
 
-    const isPageVisible = !detailPage.hidden;
-    const isBooksTabActive = booksBtn.classList.contains("active");
+      const isPageVisible = !detailPage.hidden;
+      const isBooksTabActive = booksBtn.classList.contains("active");
 
-    if (!isPageVisible) {
-      booksPanel.hidden = true;
-      selectedBookId = null;
-      return;
-    }
+      if (!isPageVisible) {
+        setHidden(booksPanel, true);
+        selectedBookId = null;
+        return;
+      }
 
-    if (isBooksTabActive) {
-      ["course-tab-weeks", "course-tab-schedule", "course-tab-exams"].forEach((id) => {
-        const el = document.getElementById(id);
-        if (el) el.hidden = true;
-      });
-      booksPanel.hidden = false;
-      renderBooksTab(false);
-    } else {
-      booksPanel.hidden = true;
+      if (isBooksTabActive) {
+        setHidden(document.getElementById("course-tab-weeks"), true);
+        setHidden(document.getElementById("course-tab-schedule"), true);
+        setHidden(document.getElementById("course-tab-exams"), true);
+        setHidden(booksPanel, false);
+        renderBooksTab(false);
+      } else {
+        setHidden(booksPanel, true);
+      }
+    } finally {
+      isSyncing = false;
     }
   }
 
@@ -180,24 +193,22 @@
           detailPage.querySelectorAll("[data-course-tab]").forEach((btn) => {
             btn.classList.toggle("active", btn.dataset.courseTab === "books");
           });
-          ["course-tab-weeks", "course-tab-schedule", "course-tab-exams"].forEach((id) => {
-            const el = document.getElementById(id);
-            if (el) el.hidden = true;
-          });
-          booksPanel.hidden = false;
+          setHidden(document.getElementById("course-tab-weeks"), true);
+          setHidden(document.getElementById("course-tab-schedule"), true);
+          setHidden(document.getElementById("course-tab-exams"), true);
+          setHidden(booksPanel, false);
           renderBooksTab(true);
         } else {
-          booksPanel.hidden = true;
+          setHidden(booksPanel, true);
           selectedBookId = null;
         }
-        requestAnimationFrame(syncBooksPanelState);
       }
     });
 
     const backToCoursesBtn = document.getElementById("back-to-courses");
     if (backToCoursesBtn) {
       backToCoursesBtn.addEventListener("click", () => {
-        booksPanel.hidden = true;
+        setHidden(booksPanel, true);
         selectedBookId = null;
       });
     }
@@ -212,11 +223,6 @@
       });
 
       tabObserver.observe(detailPage, { attributes: true, attributeFilter: ["hidden"] });
-
-      const weeksPanel = document.getElementById("course-tab-weeks");
-      if (weeksPanel) {
-        tabObserver.observe(weeksPanel, { attributes: true, attributeFilter: ["hidden"] });
-      }
     }
 
     syncBooksPanelState();
