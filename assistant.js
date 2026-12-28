@@ -6,7 +6,7 @@
   "use strict";
 
   const API_ENDPOINT = "/.netlify/functions/chat";
-  const STORAGE_KEY = "vetnote_ai_chat_history_v1";
+  const STORAGE_KEY = "vetnote_ai_chat_history_v2";
   const QUICK_PROMPTS = [
     "Hướng dẫn sử dụng các mục trên VetNote",
     "Môn Dược lý thú y nên đọc sách nào trước?",
@@ -31,7 +31,7 @@
     return [
       {
         role: "assistant",
-        text: "Chào bạn! Mình là **Trợ lý AI của VetNote**. Bạn cần hướng dẫn cách dùng web, tìm sách đọc thêm hay hỏi nhanh về các môn học cứ nhắn mình nhé."
+        text: "Chào bạn! Mình là **Pòn Pon AI** — trợ lý của VetNote. Bạn cần hướng dẫn cách dùng web, tìm sách đọc thêm hay hỏi nhanh về các môn học cứ nhắn mình nhé."
       }
     ];
   }
@@ -473,7 +473,7 @@
     fab.type = "button";
     fab.id = "vn-ai-fab";
     fab.className = "vn-ai-fab";
-    fab.setAttribute("aria-label", "Mở trợ lý AI VetNote");
+    fab.setAttribute("aria-label", "Mở Pòn Pon AI");
     fab.innerHTML = `
       <svg class="vn-bird-svg" viewBox="0 0 72 62" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
         <g class="vn-bird-wing-back">
@@ -494,18 +494,18 @@
         </g>
         <path d="M30 49 L28 54 M38 49 L39 54" stroke="#D97706" stroke-width="2" stroke-linecap="round" />
       </svg>
-      <span class="vn-ai-fab-label"><span class="vn-ai-fab-dot" aria-hidden="true"></span>Trợ lý AI</span>`;
+      <span class="vn-ai-fab-label"><span class="vn-ai-fab-dot" aria-hidden="true"></span>Pòn Pon AI</span>`;
 
     const panel = document.createElement("aside");
     panel.id = "vn-ai-panel";
     panel.className = "vn-ai-panel";
     panel.hidden = true;
-    panel.setAttribute("aria-label", "Trợ lý AI VetNote");
+    panel.setAttribute("aria-label", "Pòn Pon AI");
     panel.innerHTML = `
       <div class="vn-ai-header">
         <div>
-          <div class="vn-ai-header-title">Trợ lý AI VetNote</div>
-          <div class="vn-ai-header-sub">Hướng dẫn web · Sách tham khảo · Ôn tập</div>
+          <div class="vn-ai-header-title">Pòn Pon AI</div>
+          <div class="vn-ai-header-sub">Hướng dẫn VetNote · Sách tham khảo · Ôn tập</div>
         </div>
         <div class="vn-ai-header-actions">
           <button type="button" class="vn-ai-icon-btn" id="vn-ai-reset" title="Bắt đầu cuộc trò chuyện mới">Làm mới</button>
@@ -519,7 +519,7 @@
         ).join("")}
       </div>
       <form class="vn-ai-form" id="vn-ai-form">
-        <input type="text" class="vn-ai-input" id="vn-ai-input" placeholder="Hỏi về VetNote hoặc môn học..." autocomplete="off" maxlength="1000">
+        <input type="text" class="vn-ai-input" id="vn-ai-input" placeholder="Nhắn cho Pòn Pon AI..." autocomplete="off" maxlength="1000">
         <button type="submit" class="vn-ai-send" id="vn-ai-send">Gửi</button>
       </form>
     `;
