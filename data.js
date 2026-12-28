@@ -49,6 +49,18 @@ window.VETNOTE_COURSES = [
         cover: "images/book-dlty-katzung.jpg",
         summary: "Tài liệu dược lý kinh điển trình bày chuyên sâu cơ chế phân tử, dược động học, độc chất học và ứng dụng lâm sàng của các nhóm thuốc theo từng hệ cơ quan. Sách có hệ thống bảng phân loại thuốc trực quan cùng ca lâm sàng giúp sinh viên củng cố nền tảng dược lý cơ bản và lâm sàng vững chắc.",
         driveFileId: "1G8Jn1tVbUKiN5MiepLkploaXE_1g1Gsk"
+      },
+      {
+        id: "book-dlty-plumb-7th",
+        title: "Plumb's Veterinary Drug Handbook (7th Edition)",
+        author: "Donald C. Plumb",
+        year: "2011",
+        publisher: "PharmaVet Inc.",
+        language: "Tiếng Anh",
+        format: "PDF · 16,0 MB",
+        cover: "images/book-dlty-plumb.jpg",
+        summary: "Cẩm nang tra cứu thuốc thú y kinh điển gồm đầy đủ các chuyên luận thuốc toàn thân (từ Acarbose đến Zonisamide) về cơ chế tác dụng, chỉ định, liều dùng theo từng loài, tương tác và tác dụng phụ. Sách còn có hệ thống phụ lục thực hành lâm sàng như thuốc nhãn khoa, da liễu, xử trí ngộ độc, bảng quy đổi liều và chỉ số xét nghiệm tham chiếu.",
+        driveFileId: "1L816aSYc19Ev_EIIh-F_raJhAIr5skXt"
       }
     ]
   },
