@@ -9,13 +9,13 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=20261228themes2">
+  <link rel="stylesheet" href="style.css?v=20261228mascot">
 </head>
 <body>
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
   <!-- ================= AUTH VIEW ================= -->
-  <section id="auth-view" class="auth-view">
+  <section id="auth-view" class="auth-view" hidden>
     <div class="auth-shell">
       <div class="auth-brand">
         <h1 class="auth-title">VETNOTE</h1>
@@ -73,11 +73,14 @@
           <button type="button" id="back-to-login-btn" class="btn btn-dark btn-full">← Quay lại đăng nhập</button>
         </div>
       </div>
+      <div class="auth-guest-return">
+        <button type="button" id="back-to-guest-btn" class="text-link">← Tiếp tục xem web với tư cách khách</button>
+      </div>
     </div>
   </section>
 
   <!-- ================= MAIN APP SHELL ================= -->
-  <div id="app-shell" class="app-shell" hidden>
+  <div id="app-shell" class="app-shell">
     <header class="topbar">
       <div class="container topbar-inner">
         <button type="button" class="brand-link" data-nav="home">
@@ -94,6 +97,10 @@
         </nav>
 
         <div class="user-bar">
+          <div id="guest-auth-actions" class="guest-auth-actions" hidden>
+            <button type="button" id="guest-login-btn" class="btn btn-outline btn-sm">Đăng nhập</button>
+            <button type="button" id="guest-register-btn" class="btn btn-dark btn-sm">Đăng ký</button>
+          </div>
           <button type="button" id="user-profile-btn" class="user-chip" data-nav="profile" title="Mở hồ sơ cá nhân">
             <span id="topbar-avatar" class="avatar-sm"></span>
             <span id="user-display" class="user-identity"></span>
@@ -183,10 +190,10 @@
 
               <form id="home-comment-form" class="comment-composer">
                 <div id="home-comments-author-label" class="comment-author-label"></div>
-                <textarea id="home-comment-input" class="comment-input" rows="3" placeholder="Đặt câu hỏi về cách dùng web, môn học hoặc góp ý cho VetNote..." maxlength="1000" required></textarea>
+                <textarea id="home-comment-input" class="comment-input" rows="3" placeholder="Bình luận, góp ý để cải thiện web mỗi ngày nhé!" maxlength="1000" required></textarea>
                 <div class="comment-composer-actions">
                   <span id="home-comments-status" class="comment-sync-note" hidden></span>
-                  <button type="submit" class="btn btn-dark">Gửi bình luận</button>
+                  <button type="submit" id="home-comment-submit" class="btn btn-dark">Gửi bình luận</button>
                 </div>
               </form>
 
@@ -540,8 +547,7 @@
                 <button type="button" class="theme-swatch" data-theme-choice="yellow"><span class="swatch-dot" style="background:#EAB308"></span>Vàng</button>
                 <button type="button" class="theme-swatch" data-theme-choice="green"><span class="swatch-dot" style="background:#16A34A"></span>Lục</button>
                 <button type="button" class="theme-swatch" data-theme-choice="blue"><span class="swatch-dot" style="background:#2563EB"></span>Lam</button>
-                <button type="button" class="theme-swatch" data-theme-choice="gray"><span class="swatch-dot" style="background:#52525B"></span>Xám</button>
-                <button type="button" class="theme-swatch" data-theme-choice="black"><span class="swatch-dot" style="background:#18181B"></span>Đen</button>
+                <button type="button" class="theme-swatch" data-theme-choice="gray"><span class="swatch-dot" style="background:#52525B"></span>Đen</button>
                 <button type="button" class="theme-swatch" data-theme-choice="white"><span class="swatch-dot" style="background:#FFFFFF;border:1px solid #94A3B8"></span>Trắng</button>
               </div>
             </div>
@@ -552,9 +558,9 @@
   </div>
 
   <script src="data.js?v=20261228drag"></script>
-  <script src="app.js?v=20261228themes2"></script>
+  <script src="app.js?v=20261228mascot"></script>
   <script src="books.js?v=20261228drag"></script>
-  <script src="assistant.js?v=20261228vercel"></script>
-  <script src="comments.js?v=20261228v1"></script>
+  <script src="assistant.js?v=20261228mascot"></script>
+  <script src="comments.js?v=20261228auth"></script>
 </body>
 </html>

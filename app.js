@@ -351,7 +351,10 @@
   }
 
   function enrollCourse(courseId) {
-    if (!state.currentUser) return;
+    if (!state.currentUser) {
+      openAuthModal("register", "Vui lòng tạo tài khoản hoặc đăng nhập để đăng ký khóa học.");
+      return;
+    }
     const mssv = state.currentUser.mssv;
     const all = readStore(STORAGE_KEYS.ENROLLMENTS, {});
     const list = all[mssv] || [];
@@ -673,25 +676,86 @@
 
 
 
+    const guestLoginBtn = document.getElementById("guest-login-btn");
+    const guestRegisterBtn = document.getElementById("guest-register-btn");
+    const backToGuestBtn = document.getElementById("back-to-guest-btn");
+
+    if (guestLoginBtn) {
+      guestLoginBtn.addEventListener("click", () => openAuthModal("login"));
+    }
+    if (guestRegisterBtn) {
+      guestRegisterBtn.addEventListener("click", () => openAuthModal("register"));
+    }
+    if (backToGuestBtn) {
+      backToGuestBtn.addEventListener("click", () => {
+        if (state.currentUser) {
+          document.getElementById("auth-view").hidden = true;
+          document.getElementById("app-shell").hidden = false;
+        } else {
+          enterGuestMode();
+        }
+      });
+    }
+
     document.getElementById("logout-btn").addEventListener("click", () => {
       stopExamTimer();
       localStorage.removeItem(STORAGE_KEYS.SESSION);
-      state.currentUser = null;
-      document.getElementById("app-shell").hidden = true;
-      document.getElementById("auth-view").hidden = false;
       document.getElementById("login-form").reset();
       document.getElementById("register-form").reset();
-      showAuthMode("login");
+      enterGuestMode();
+      showToast("Đã đăng xuất — đang xem với tư cách khách");
     });
+  }
+
+  function openAuthModal(mode, toastMsg) {
+    document.getElementById("app-shell").hidden = true;
+    document.getElementById("auth-view").hidden = false;
+    showAuthMode(mode === "register" ? "register" : "login");
+    if (toastMsg) showToast(toastMsg);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function enterGuestMode() {
+    state.currentUser = null;
+    stopExamTimer();
+    document.getElementById("auth-view").hidden = true;
+    document.getElementById("app-shell").hidden = false;
+
+    const guestActions = document.getElementById("guest-auth-actions");
+    const profileBtn = document.getElementById("user-profile-btn");
+    const logoutBtn = document.getElementById("logout-btn");
+    const instNav = document.getElementById("nav-instructor");
+
+    if (guestActions) guestActions.hidden = false;
+    if (profileBtn) profileBtn.hidden = true;
+    if (logoutBtn) logoutBtn.hidden = true;
+    if (instNav) instNav.hidden = true;
+
+    const greetingEl = document.getElementById("home-greeting");
+    if (greetingEl) greetingEl.textContent = "Xin chào!";
+
+    window.VETNOTE_CURRENT_USER = null;
+    if (typeof window.refreshVetNoteComments === "function") window.refreshVetNoteComments();
+    populateBookingCourses();
+    navigateTo("home");
   }
 
   function startSession(user, isFreshRegister) {
     state.currentUser = user;
+    window.VETNOTE_CURRENT_USER = { mssv: user.mssv, name: user.name, role: user.role };
     writeStore(STORAGE_KEYS.SESSION, { mssv: user.mssv });
+    if (typeof window.refreshVetNoteComments === "function") window.refreshVetNoteComments();
     applyTheme(user.theme || localStorage.getItem("vetnote_theme_v1") || "default");
 
     document.getElementById("auth-view").hidden = true;
     document.getElementById("app-shell").hidden = false;
+
+    const guestActions = document.getElementById("guest-auth-actions");
+    const profileBtn = document.getElementById("user-profile-btn");
+    const logoutBtn = document.getElementById("logout-btn");
+    if (guestActions) guestActions.hidden = true;
+    if (profileBtn) profileBtn.hidden = false;
+    if (logoutBtn) logoutBtn.hidden = false;
 
     renderTopbarUser(user);
 
@@ -769,6 +833,11 @@
   }
 
   function navigateTo(page) {
+    const guestAllowed = page === "home" || page === "courses";
+    if (!state.currentUser && !guestAllowed) {
+      openAuthModal("login", "Vui lòng đăng nhập hoặc tạo tài khoản để sử dụng tính năng này.");
+      return;
+    }
     if (page === "instructor" && (!state.currentUser || state.currentUser.role !== "instructor")) {
       return;
     }
@@ -880,7 +949,7 @@
       el.innerHTML = `<div class="empty-quiet">Chưa có khóa học nào trong mục này.</div>`;
       return;
     }
-    const enrolledIds = getUserEnrollments(state.currentUser.mssv);
+    const enrolledIds = state.currentUser ? getUserEnrollments(state.currentUser.mssv) : [];
 
     el.innerHTML = courses
       .map((c, idx) => {
@@ -929,6 +998,10 @@
 
   function renderHomeExamHistory() {
     const el = document.getElementById("home-exam-history");
+    if (!state.currentUser) {
+      el.innerHTML = `<div class="empty-quiet">Đăng nhập để lưu và xem lịch sử bài thi của bạn.</div>`;
+      return;
+    }
     const attempts = readStore(STORAGE_KEYS.ATTEMPTS, []).filter(
       (a) => a.mssv === state.currentUser.mssv
     );
@@ -953,6 +1026,10 @@
 
   function renderHomeWrongQuestions() {
     const el = document.getElementById("home-wrong-questions");
+    if (!state.currentUser) {
+      el.innerHTML = `<div class="empty-quiet">Đăng nhập để theo dõi các câu hỏi hay sai của bạn.</div>`;
+      return;
+    }
     const bank = readStore(STORAGE_KEYS.WRONG_BANK, {});
     const userWrong = Object.values(bank[state.currentUser.mssv] || {}).sort(
       (a, b) => b.count - a.count
@@ -982,13 +1059,17 @@
   // ================= PAGE 2: COURSES & DETAIL =================
   function renderCoursesPage() {
     const all = window.VETNOTE_COURSES || [];
-    const enrolledIds = getUserEnrollments(state.currentUser.mssv);
+    const enrolledIds = state.currentUser ? getUserEnrollments(state.currentUser.mssv) : [];
     const list =
       state.courseFilter === "enrolled" ? all.filter((c) => enrolledIds.includes(c.id)) : all;
     renderCourseCards("courses-list-grid", list);
   }
 
   function openCourseDetail(courseId) {
+    if (!state.currentUser) {
+      openAuthModal("login", "Vui lòng đăng nhập hoặc tạo tài khoản để mở nội dung bài học.");
+      return;
+    }
     state.activeCourseId = courseId;
     state.activeCourseTab = "weeks";
     document.querySelectorAll("[data-course-tab]").forEach((t) => {
@@ -1839,8 +1920,9 @@
   }
 
   function applyTheme(themeId) {
-    const valid = ["default", "red", "yellow", "green", "blue", "gray", "black", "white"];
-    const next = valid.includes(themeId) ? themeId : "default";
+    const raw = themeId === "black" ? "gray" : themeId;
+    const valid = ["default", "red", "yellow", "green", "blue", "gray", "white"];
+    const next = valid.includes(raw) ? raw : "default";
     if (next === "default") {
       document.documentElement.removeAttribute("data-theme");
     } else {
@@ -2030,8 +2112,7 @@
         return;
       }
     }
-    document.getElementById("auth-view").hidden = false;
-    document.getElementById("app-shell").hidden = true;
+    enterGuestMode();
   }
 
   document.addEventListener("DOMContentLoaded", boot);

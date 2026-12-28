@@ -44,11 +44,27 @@
     return (saved && saved.trim()) || "";
   }
 
+  const USERS_KEY = "vetnote_users_v1";
+
   function getCurrentUser() {
+    if (window.VETNOTE_CURRENT_USER && window.VETNOTE_CURRENT_USER.name) {
+      return window.VETNOTE_CURRENT_USER;
+    }
     const session = readJson(SESSION_KEY, null);
     if (!session || typeof session !== "object") return null;
     if (session.user && session.user.name) return session.user;
     if (session.name) return session;
+    if (session.mssv) {
+      const users = readJson(USERS_KEY, []);
+      const target = String(session.mssv).trim().toLowerCase();
+      if (Array.isArray(users)) {
+        const found = users.find((u) => u && String(u.mssv || "").trim().toLowerCase() === target);
+        if (found && found.name) return found;
+      } else if (users && typeof users === "object") {
+        const found = Object.values(users).find((u) => u && String(u.mssv || "").trim().toLowerCase() === target);
+        if (found && found.name) return found;
+      }
+    }
     return null;
   }
 
@@ -181,19 +197,46 @@
     `;
   }
 
+  function promptLoginForComment(mode) {
+    const btnId = mode === "register" ? "guest-register-btn" : "guest-login-btn";
+    const btn = document.getElementById(btnId) || document.getElementById("guest-login-btn");
+    if (btn) {
+      btn.click();
+    } else {
+      window.alert("Vui lòng đăng nhập hoặc đăng ký tài khoản để bình luận.");
+    }
+  }
+
   function renderComments() {
     const listEl = document.getElementById("home-comments-list");
     const countEl = document.getElementById("home-comments-count");
     const statusEl = document.getElementById("home-comments-status");
     const userLabelEl = document.getElementById("home-comments-author-label");
+    const inputEl = document.getElementById("home-comment-input");
+    const submitBtn = document.getElementById("home-comment-submit");
     if (!listEl) return;
 
     const voterId = getVoterId();
     const user = getCurrentUser();
+    const isLoggedIn = Boolean(user && user.name);
+
     if (userLabelEl) {
-      userLabelEl.textContent = user && user.name
-        ? `Bình luận với tên: ${user.name}${user.role === "instructor" ? " (Giảng viên)" : ""}`
-        : "Đang bình luận với tư cách: Khách";
+      if (isLoggedIn) {
+        userLabelEl.textContent = `Bình luận với tên: ${user.name}${user.role === "instructor" ? " (Giảng viên)" : ""}`;
+      } else {
+        userLabelEl.innerHTML = `Cần tài khoản để gửi bình luận · <button type="button" class="btn-link" data-cmt-auth="login">Đăng nhập</button> hoặc <button type="button" class="btn-link" data-cmt-auth="register">Đăng ký</button>`;
+      }
+    }
+
+    if (inputEl) {
+      inputEl.placeholder = "Bình luận, góp ý để cải thiện web mỗi ngày nhé!";
+      inputEl.readOnly = !isLoggedIn;
+      inputEl.setAttribute("aria-disabled", String(!isLoggedIn));
+      if (!isLoggedIn) inputEl.value = "";
+    }
+
+    if (submitBtn) {
+      submitBtn.textContent = isLoggedIn ? "Gửi bình luận" : "Đăng nhập để bình luận";
     }
 
     const total = comments.length;
@@ -297,16 +340,20 @@
   }
 
   async function addComment(text, parentId) {
+    const user = getCurrentUser();
+    if (!user || !user.name) {
+      promptLoginForComment("login");
+      return;
+    }
     const clean = String(text || "").trim();
     if (!clean) return;
-    const user = getCurrentUser();
     const newItem = {
       id: `cmt_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
       parentId: parentId || "",
       createdAt: new Date().toISOString(),
-      name: (user && user.name) || "Sinh viên",
-      mssv: (user && user.mssv) || "",
-      role: (user && user.role) || "student",
+      name: String(user.name).trim(),
+      mssv: String(user.mssv || "").trim(),
+      role: user.role === "instructor" ? "instructor" : "student",
       text: clean,
       likes: [],
       dislikes: []
@@ -355,8 +402,20 @@
     const refreshBtn = document.getElementById("home-comments-refresh");
 
     if (form && input) {
+      input.addEventListener("click", () => {
+        const user = getCurrentUser();
+        if (!user || !user.name) {
+          promptLoginForComment("login");
+        }
+      });
+
       form.addEventListener("submit", async (e) => {
         e.preventDefault();
+        const user = getCurrentUser();
+        if (!user || !user.name) {
+          promptLoginForComment("login");
+          return;
+        }
         const text = input.value.trim();
         if (!text) return;
         input.value = "";
@@ -371,6 +430,12 @@
     }
 
     section.addEventListener("click", (e) => {
+      const authBtn = e.target.closest("[data-cmt-auth]");
+      if (authBtn) {
+        promptLoginForComment(authBtn.getAttribute("data-cmt-auth"));
+        return;
+      }
+
       const reactBtn = e.target.closest("[data-cmt-react]");
       if (reactBtn) {
         toggleReaction(reactBtn.getAttribute("data-cmt-id"), reactBtn.getAttribute("data-cmt-react"));
@@ -379,6 +444,11 @@
 
       const replyBtn = e.target.closest("[data-cmt-reply]");
       if (replyBtn) {
+        const user = getCurrentUser();
+        if (!user || !user.name) {
+          promptLoginForComment("login");
+          return;
+        }
         const id = replyBtn.getAttribute("data-cmt-reply");
         replyTargetId = replyTargetId === id ? null : id;
         renderComments();
@@ -399,6 +469,11 @@
       const replyForm = e.target.closest(".cmt-reply-form");
       if (!replyForm) return;
       e.preventDefault();
+      const user = getCurrentUser();
+      if (!user || !user.name) {
+        promptLoginForComment("login");
+        return;
+      }
       const pid = replyForm.getAttribute("data-reply-for");
       const rInput = replyForm.querySelector(".cmt-reply-input");
       if (!pid || !rInput) return;
@@ -408,6 +483,7 @@
       await addComment(text, pid);
     });
 
+    window.refreshVetNoteComments = renderComments;
     renderComments();
     loadCommentsFromSheets(true);
   }

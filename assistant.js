@@ -196,7 +196,7 @@
       .vn-ai-fab {
         position: fixed;
         right: 22px;
-        bottom: 96px;
+        bottom: 18px;
         z-index: 980;
         display: inline-flex;
         flex-direction: column;
@@ -207,10 +207,22 @@
         background: transparent;
         cursor: pointer;
         transform-origin: center 33px;
-        transition: transform 0.56s cubic-bezier(0.22, 1, 0.36, 1), filter 0.18s ease;
+        transition: transform 0.56s cubic-bezier(0.22, 1, 0.36, 1), filter 0.18s ease, bottom 0.32s ease;
         -webkit-tap-highlight-color: transparent;
       }
+      /* Only Chim Pòn Pon (Lam / blue) hovers in the air */
+      .vn-ai-fab.is-flying {
+        bottom: 74px;
+      }
+      /* Slow gentle patrol inside bottom-right zone (pauses on hover & when open) */
+      .vn-ai-fab:not(.is-perched) {
+        animation: vn-patrol-walk 11s ease-in-out infinite;
+      }
+      .vn-ai-fab.is-flying:not(.is-perched) {
+        animation: vn-patrol-fly 10s ease-in-out infinite;
+      }
       .vn-ai-fab:not(.is-perched):hover {
+        animation-play-state: paused;
         filter: drop-shadow(0 8px 14px rgba(38, 29, 23, 0.22));
       }
       .vn-ai-fab:not(.is-perched):hover .vn-bird-svg {
@@ -218,6 +230,9 @@
       }
       .vn-bird-bob {
         display: block;
+        animation: vn-ground-step 1.6s ease-in-out infinite;
+      }
+      .vn-ai-fab.is-flying .vn-bird-bob {
         animation: vn-bird-hover 2.2s ease-in-out infinite;
       }
       .vn-ai-fab.is-perched .vn-bird-bob {
@@ -269,8 +284,32 @@
         width: 6px;
         height: 6px;
         border-radius: 50%;
-        background: #4ADE80;
+        background: #3B82F6;
         flex-shrink: 0;
+      }
+      @keyframes vn-patrol-walk {
+        0%, 100% {
+          right: 22px;
+        }
+        50% {
+          right: 98px;
+        }
+      }
+      @keyframes vn-patrol-fly {
+        0%, 100% {
+          right: 22px;
+        }
+        50% {
+          right: 112px;
+        }
+      }
+      @keyframes vn-ground-step {
+        0%, 100% {
+          transform: translateY(0px) rotate(-1.5deg);
+        }
+        50% {
+          transform: translateY(-3px) rotate(1.5deg);
+        }
       }
       @keyframes vn-bird-hover {
         0%, 100% {
@@ -515,7 +554,26 @@
       @media (max-width: 520px) {
         .vn-ai-fab {
           right: 14px;
-          bottom: 88px;
+          bottom: 14px;
+        }
+        .vn-ai-fab.is-flying {
+          bottom: 66px;
+        }
+        @keyframes vn-patrol-walk {
+          0%, 100% {
+            right: 14px;
+          }
+          50% {
+            right: 54px;
+          }
+        }
+        @keyframes vn-patrol-fly {
+          0%, 100% {
+            right: 14px;
+          }
+          50% {
+            right: 58px;
+          }
         }
         .vn-bird-svg {
           width: 60px;
@@ -536,6 +594,175 @@
     document.head.appendChild(style);
   }
 
+  function getActiveTheme() {
+    const t = document.documentElement.getAttribute("data-theme") || localStorage.getItem("vetnote_theme_v1") || "default";
+    return t === "black" ? "gray" : t;
+  }
+
+  function getMascotSvg(theme) {
+    // All mascots face LEFT by default (matching perched flip behavior)
+    if (theme === "red") {
+      // Mèo đỏ bốc lửa (kiểu Mèo Anh lông ngắn)
+      return `
+        <svg class="vn-bird-svg" viewBox="0 0 72 62" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <g class="vn-bird-tail">
+            <path d="M51 42 C63 38, 66 24, 58 20 C60 28, 56 35, 48 37 Z" fill="#B91C1C" />
+            <path d="M58 20 C62 15, 67 16, 65 23 C63 21, 61 21, 58 20 Z" fill="#F97316" />
+          </g>
+          <ellipse cx="38" cy="43" rx="16" ry="11.5" fill="#DC2626" />
+          <ellipse cx="33" cy="46" rx="9" ry="6.5" fill="#FCA5A5" opacity="0.65" />
+          <circle cx="24" cy="27" r="13.5" fill="#DC2626" />
+          <polygon points="15,17 17,5 25,14" fill="#DC2626" />
+          <polygon points="17.5,15.5 18.8,8.5 23.2,14" fill="#FCA5A5" />
+          <polygon points="29,15 35,5 37,18" fill="#B91C1C" />
+          <polygon points="31,15 34.2,9 35.4,16" fill="#FCA5A5" />
+          <ellipse cx="19" cy="27.5" rx="2.6" ry="2.2" fill="#FEF08A" />
+          <ellipse cx="18.6" cy="27.5" rx="1" ry="1.8" fill="#1F1916" />
+          <ellipse cx="27" cy="27.5" rx="2.4" ry="2.1" fill="#FEF08A" />
+          <ellipse cx="26.6" cy="27.5" rx="0.9" ry="1.7" fill="#1F1916" />
+          <polygon points="21,31.5 23.2,33.5 25,31.5" fill="#7F1D1D" />
+          <path d="M23.2 33.5 C21.5 35.5, 19.5 35, 19 33.5 M23.2 33.5 C24.8 35.5, 26.8 35, 27.2 33.5" stroke="#450A0A" stroke-width="1.2" stroke-linecap="round" />
+          <path d="M12 31 L6 30 M12 33.5 L6.5 35" stroke="#7F1D1D" stroke-width="1.1" stroke-linecap="round" />
+          <rect x="27" y="51" width="5.5" height="7" rx="2.7" fill="#B91C1C" />
+          <rect x="40" y="51" width="5.5" height="7" rx="2.7" fill="#B91C1C" />
+          <path d="M21 15 C22 10, 26 9, 27 14 C25 13, 23 13, 21 15 Z" fill="#F97316" />
+        </svg>`;
+    }
+    if (theme === "yellow") {
+      // Gà con chíp chíp
+      return `
+        <svg class="vn-bird-svg" viewBox="0 0 72 62" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <path d="M29 12 C28 6, 33 5, 34 11 C36 6, 40 7, 38 13" fill="#F97316" />
+          <ellipse cx="36" cy="36" rx="18" ry="16" fill="#FACC15" />
+          <ellipse cx="31" cy="40" rx="11" ry="9" fill="#FEF08A" />
+          <circle cx="26" cy="24" r="11.5" fill="#FACC15" />
+          <polygon points="15,24 6,27.5 15.5,31" fill="#F97316" />
+          <circle cx="22" cy="22.5" r="2.5" fill="#1F1916" />
+          <circle cx="21.2" cy="21.7" r="0.9" fill="#FFFFFF" />
+          <ellipse cx="26.5" cy="27.5" rx="3" ry="1.7" fill="#FB923C" opacity="0.7" />
+          <g class="vn-bird-wing-front">
+            <path d="M35 32 C44 26, 52 33, 47 41 C43 44, 37 42, 34 37 Z" fill="#EAB308" />
+          </g>
+          <path d="M31 51 L29 57 M29 57 L25 57 M29 57 L32 58" stroke="#EA580C" stroke-width="2.1" stroke-linecap="round" />
+          <path d="M41 51 L41 57 M41 57 L37 58 M41 57 L44 57" stroke="#EA580C" stroke-width="2.1" stroke-linecap="round" />
+        </svg>`;
+    }
+    if (theme === "green") {
+      // Báo đốm đáng yêu
+      return `
+        <svg class="vn-bird-svg" viewBox="0 0 72 62" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <g class="vn-bird-tail">
+            <path d="M51 42 C63 40, 67 28, 60 22" stroke="#D97706" stroke-width="5" stroke-linecap="round" />
+            <circle cx="60" cy="23" r="2.2" fill="#451A03" />
+            <circle cx="61.5" cy="31" r="2" fill="#451A03" />
+          </g>
+          <ellipse cx="38" cy="43" rx="16.5" ry="11.5" fill="#F59E0B" />
+          <circle cx="38" cy="39" r="2.3" fill="#451A03" />
+          <circle cx="45" cy="42" r="2.5" fill="#451A03" />
+          <circle cx="33" cy="46" r="2" fill="#451A03" />
+          <circle cx="41" cy="47" r="1.9" fill="#451A03" />
+          <circle cx="24" cy="26" r="12.5" fill="#F59E0B" />
+          <circle cx="15" cy="17" r="4.5" fill="#D97706" />
+          <circle cx="15" cy="17" r="2.2" fill="#FDE68A" />
+          <circle cx="32" cy="17" r="4.5" fill="#D97706" />
+          <circle cx="32" cy="17" r="2.2" fill="#FDE68A" />
+          <circle cx="23" cy="20" r="1.6" fill="#451A03" />
+          <circle cx="27.5" cy="22" r="1.4" fill="#451A03" />
+          <ellipse cx="21" cy="31" rx="6" ry="4" fill="#FEF3C7" />
+          <circle cx="19" cy="25.5" r="2.2" fill="#1F1916" />
+          <circle cx="18.3" cy="24.8" r="0.8" fill="#FFFFFF" />
+          <circle cx="26.5" cy="25.5" r="2.1" fill="#1F1916" />
+          <circle cx="25.8" cy="24.8" r="0.8" fill="#FFFFFF" />
+          <ellipse cx="21" cy="30" rx="2.1" ry="1.4" fill="#451A03" />
+          <path d="M21 31.4 C19.5 33, 18 32.8, 17.5 31.8 M21 31.4 C22.5 33, 24 32.8, 24.5 31.8" stroke="#451A03" stroke-width="1.2" stroke-linecap="round" />
+          <rect x="27" y="51" width="5.5" height="7" rx="2.7" fill="#D97706" />
+          <rect x="41" y="51" width="5.5" height="7" rx="2.7" fill="#D97706" />
+        </svg>`;
+    }
+    if (theme === "blue") {
+      // Chim Pòn Pon (bay lơ lửng)
+      return `
+        <svg class="vn-bird-svg" viewBox="0 0 72 62" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <g class="vn-bird-wing-back">
+            <path d="M33 25 C40 8, 56 8, 55 21 C54 27, 44 29, 35 28 Z" fill="#1D4ED8" />
+          </g>
+          <g class="vn-bird-tail">
+            <path d="M49 34 L65 27 L62 36 L67 42 L49 40 Z" fill="#1D4ED8" />
+          </g>
+          <ellipse cx="35" cy="36" rx="18" ry="14.5" fill="#3B82F6" />
+          <path d="M20 38 C23 48, 39 50, 48 43 C42 44, 28 43, 20 38 Z" fill="#EFF6FF" />
+          <circle cx="23" cy="25" r="11.5" fill="#3B82F6" />
+          <path d="M12 24 L4 27.5 L12.5 30 Z" fill="#F59E0B" />
+          <circle cx="19.5" cy="23.5" r="2.4" fill="#1F1916" />
+          <circle cx="18.7" cy="22.7" r="0.85" fill="#FFFFFF" />
+          <ellipse cx="23.5" cy="28" rx="2.6" ry="1.5" fill="#F9A8A8" opacity="0.85" />
+          <g class="vn-bird-wing-front">
+            <path d="M33 30 C42 15, 58 18, 55 31 C52 38, 40 39, 32 35 Z" fill="#60A5FA" stroke="#1D4ED8" stroke-width="1.2" />
+          </g>
+          <path d="M30 49 L28 54 M38 49 L39 54" stroke="#D97706" stroke-width="2" stroke-linecap="round" />
+        </svg>`;
+    }
+    if (theme === "gray") {
+      // Robot Đen (slate chuyên nghiệp)
+      return `
+        <svg class="vn-bird-svg" viewBox="0 0 72 62" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <line x1="36" y1="6" x2="36" y2="14" stroke="#52525B" stroke-width="2.5" stroke-linecap="round" />
+          <circle cx="36" cy="5.5" r="3" fill="#38BDF8" />
+          <rect x="19" y="14" width="34" height="22" rx="7" fill="#27272A" stroke="#52525B" stroke-width="1.5" />
+          <rect x="23.5" y="19" width="25" height="11" rx="4" fill="#18181B" />
+          <circle cx="30" cy="24.5" r="2.7" fill="#38BDF8" />
+          <circle cx="42" cy="24.5" r="2.7" fill="#38BDF8" />
+          <rect x="14" y="21" width="5" height="8" rx="2" fill="#52525B" />
+          <rect x="53" y="21" width="5" height="8" rx="2" fill="#52525B" />
+          <rect x="23" y="38" width="26" height="14" rx="4.5" fill="#3F3F46" />
+          <rect x="31" y="42" width="10" height="5" rx="2" fill="#38BDF8" opacity="0.85" />
+          <rect x="26" y="52" width="6.5" height="6.5" rx="2" fill="#27272A" />
+          <rect x="39.5" y="52" width="6.5" height="6.5" rx="2" fill="#27272A" />
+        </svg>`;
+    }
+    if (theme === "white") {
+      // Robot Trắng (chuyên nghiệp tinh khôi)
+      return `
+        <svg class="vn-bird-svg" viewBox="0 0 72 62" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <line x1="36" y1="6" x2="36" y2="14" stroke="#94A3B8" stroke-width="2.5" stroke-linecap="round" />
+          <circle cx="36" cy="5.5" r="3" fill="#2563EB" />
+          <rect x="19" y="14" width="34" height="22" rx="7" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.6" />
+          <rect x="23.5" y="19" width="25" height="11" rx="4" fill="#0F172A" />
+          <circle cx="30" cy="24.5" r="2.7" fill="#60A5FA" />
+          <circle cx="42" cy="24.5" r="2.7" fill="#60A5FA" />
+          <rect x="14" y="21" width="5" height="8" rx="2" fill="#CBD5E1" />
+          <rect x="53" y="21" width="5" height="8" rx="2" fill="#CBD5E1" />
+          <rect x="23" y="38" width="26" height="14" rx="4.5" fill="#F1F5F9" stroke="#94A3B8" stroke-width="1.3" />
+          <rect x="31" y="42" width="10" height="5" rx="2" fill="#2563EB" opacity="0.85" />
+          <rect x="26" y="52" width="6.5" height="6.5" rx="2" fill="#CBD5E1" stroke="#64748B" stroke-width="1" />
+          <rect x="39.5" y="52" width="6.5" height="6.5" rx="2" fill="#CBD5E1" stroke="#64748B" stroke-width="1" />
+        </svg>`;
+    }
+    // Default: Cún Doberman nâu lớn, chững chạc
+    return `
+      <svg class="vn-bird-svg" viewBox="0 0 72 62" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <g class="vn-bird-tail">
+          <path d="M51 39 L60 33" stroke="#3E2723" stroke-width="4" stroke-linecap="round" />
+        </g>
+        <path d="M24 31 L50 32 C54 32, 56 38, 52 44 L25 45 Z" fill="#4E342E" />
+        <path d="M24 31 C20 31, 19 39, 25 45 L33 44 C31 38, 30 33, 24 31 Z" fill="#9A7150" />
+        <path d="M20 26 L21 15 L31 15 L30 28 Z" fill="#4E342E" />
+        <polygon points="21,17 17,4 25,13" fill="#3E2723" />
+        <polygon points="27,16 32,4 32,17" fill="#3E2723" />
+        <path d="M22 20 L10 23 L10 29 L22 29 Z" fill="#4E342E" />
+        <path d="M10 26 L19 26 L19 29 L11 29 Z" fill="#C49A6C" />
+        <circle cx="10.5" cy="24.5" r="2.1" fill="#1F1916" />
+        <circle cx="20.5" cy="21" r="1.8" fill="#1F1916" />
+        <circle cx="19.9" cy="20.5" r="0.6" fill="#FFFFFF" />
+        <rect x="20" y="28.5" width="12" height="3.2" rx="1.6" fill="#9A7150" />
+        <rect x="26" y="44" width="5" height="14" rx="2.2" fill="#4E342E" />
+        <rect x="26" y="54" width="5" height="4" rx="1.8" fill="#C49A6C" />
+        <rect x="33" y="44" width="4.5" height="13.5" rx="2.2" fill="#3E2723" />
+        <rect x="46" y="43" width="5" height="15" rx="2.2" fill="#4E342E" />
+        <rect x="46" y="54" width="5" height="4" rx="1.8" fill="#C49A6C" />
+      </svg>`;
+  }
+
   function createWidget() {
     injectStyles();
 
@@ -545,27 +772,7 @@
     fab.className = "vn-ai-fab";
     fab.setAttribute("aria-label", "Mở Pòn Pon AI");
     fab.innerHTML = `
-      <span class="vn-bird-bob">
-        <svg class="vn-bird-svg" viewBox="0 0 72 62" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-          <g class="vn-bird-wing-back">
-            <path d="M33 25 C40 8, 56 8, 55 21 C54 27, 44 29, 35 28 Z" fill="#2B7A9B" />
-          </g>
-          <g class="vn-bird-tail">
-            <path d="M49 34 L65 27 L62 36 L67 42 L49 40 Z" fill="#2B7A9B" />
-          </g>
-          <ellipse cx="35" cy="36" rx="18" ry="14.5" fill="#3FA3C8" />
-          <path d="M20 38 C23 48, 39 50, 48 43 C42 44, 28 43, 20 38 Z" fill="#FFF5E4" />
-          <circle cx="23" cy="25" r="11.5" fill="#3FA3C8" />
-          <path d="M12 24 L4 27.5 L12.5 30 Z" fill="#F59E0B" />
-          <circle cx="19.5" cy="23.5" r="2.4" fill="#1F1916" />
-          <circle cx="18.7" cy="22.7" r="0.85" fill="#FFFFFF" />
-          <ellipse cx="23.5" cy="28" rx="2.6" ry="1.5" fill="#F9A8A8" opacity="0.85" />
-          <g class="vn-bird-wing-front">
-            <path d="M33 30 C42 15, 58 18, 55 31 C52 38, 40 39, 32 35 Z" fill="#66C4E3" stroke="#2B7A9B" stroke-width="1.2" />
-          </g>
-          <path d="M30 49 L28 54 M38 49 L39 54" stroke="#D97706" stroke-width="2" stroke-linecap="round" />
-        </svg>
-      </span>
+      <span class="vn-bird-bob" id="vn-mascot-slot">${getMascotSvg(getActiveTheme())}</span>
       <span class="vn-ai-fab-label"><span class="vn-ai-fab-dot" aria-hidden="true"></span>Pòn Pon AI</span>`;
 
     const panel = document.createElement("aside");
@@ -610,7 +817,32 @@
     const sendBtn = document.getElementById("vn-ai-send");
     const closeBtn = document.getElementById("vn-ai-close");
     const resetBtn = document.getElementById("vn-ai-reset");
-    const birdSvg = fab.querySelector(".vn-bird-svg");
+    const mascotSlot = document.getElementById("vn-mascot-slot");
+    let birdSvg = fab.querySelector(".vn-bird-svg");
+    let currentMascotTheme = "";
+
+    function syncMascotForTheme() {
+      const theme = getActiveTheme();
+      const isFlying = theme === "blue";
+      fab.classList.toggle("is-flying", isFlying);
+      if (mascotSlot && theme !== currentMascotTheme) {
+        currentMascotTheme = theme;
+        mascotSlot.innerHTML = getMascotSvg(theme);
+        birdSvg = fab.querySelector(".vn-bird-svg");
+        if (isOpen && typeof positionBirdOnHeader === "function") {
+          positionBirdOnHeader(true);
+        }
+      }
+    }
+
+    syncMascotForTheme();
+    if (typeof MutationObserver === "function") {
+      const themeObserver = new MutationObserver(syncMascotForTheme);
+      themeObserver.observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ["data-theme"]
+      });
+    }
 
     const POS_STORAGE_KEY = "vetnote_ai_panel_left_v1";
     let customPanelLeft = null;
@@ -676,8 +908,10 @@
 
     function positionBirdOnHeader(instant) {
       const isMobile = window.innerWidth <= 520;
+      const isFlying = fab.classList.contains("is-flying");
       const fabRight = isMobile ? 14 : 22;
-      const fabBottom = isMobile ? 88 : 96;
+      const fabBottom = isMobile ? (isFlying ? 66 : 14) : (isFlying ? 74 : 18);
+      birdSvg = fab.querySelector(".vn-bird-svg") || birdSvg;
       const fabWidth = fab.offsetWidth || 84;
       const fabHeight = fab.offsetHeight || 86;
       const birdWidth = birdSvg ? birdSvg.offsetWidth || (isMobile ? 60 : 68) : (isMobile ? 60 : 68);

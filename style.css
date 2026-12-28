@@ -1362,6 +1362,7 @@ h1, h2, h3, p {
 }
 
 :root[data-theme="red"] {
+  --bg-white: #FFF5F5;
   --bg-beige: #FEE2E2;
   --bg-beige-deep: #FECACA;
   --cover-warm: #FCA5A5;
@@ -1376,7 +1377,20 @@ h1, h2, h3, p {
   --accent-soft: #FECACA;
 }
 
+:root[data-theme="red"] body {
+  background-color: #FFF5F5;
+  background-image: repeating-linear-gradient(
+    90deg,
+    rgba(220, 38, 38, 0.055) 0px,
+    rgba(220, 38, 38, 0.055) 2px,
+    transparent 2px,
+    transparent 28px
+  );
+  background-attachment: fixed;
+}
+
 :root[data-theme="yellow"] {
+  --bg-white: #FFFDF0;
   --bg-beige: #FEF9C3;
   --bg-beige-deep: #FEF08A;
   --cover-warm: #FDE047;
@@ -1391,7 +1405,15 @@ h1, h2, h3, p {
   --accent-soft: #FEF08A;
 }
 
+:root[data-theme="yellow"] body {
+  background-color: #FFFDF0;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cpolygon points='32,10 42,28 22,28' fill='none' stroke='%23EAB308' stroke-opacity='0.22' stroke-width='1.5'/%3E%3Cpolygon points='10,44 16,54 4,54' fill='%23FACC15' fill-opacity='0.14'/%3E%3Cpolygon points='52,40 58,50 46,50' fill='none' stroke='%23D97706' stroke-opacity='0.16' stroke-width='1.3'/%3E%3C/svg%3E");
+  background-size: 64px 64px;
+  background-attachment: fixed;
+}
+
 :root[data-theme="green"] {
+  --bg-white: #F0F8FF;
   --bg-beige: #DCFCE7;
   --bg-beige-deep: #BBF7D0;
   --cover-warm: #86EFAC;
@@ -1406,7 +1428,18 @@ h1, h2, h3, p {
   --accent-soft: #BBF7D0;
 }
 
+:root[data-theme="green"] body {
+  background-color: #F0F8FF;
+  background-image:
+    radial-gradient(rgba(22, 163, 74, 0.14) 3px, transparent 3.5px),
+    radial-gradient(rgba(21, 128, 61, 0.08) 2px, transparent 2.5px);
+  background-size: 40px 40px;
+  background-position: 0 0, 20px 20px;
+  background-attachment: fixed;
+}
+
 :root[data-theme="blue"] {
+  --bg-white: #F0F7FF;
   --bg-beige: #DBEAFE;
   --bg-beige-deep: #BFDBFE;
   --cover-warm: #93C5FD;
@@ -1421,7 +1454,20 @@ h1, h2, h3, p {
   --accent-soft: #BFDBFE;
 }
 
+:root[data-theme="blue"] body {
+  background-color: #F0F7FF;
+  background-image: repeating-linear-gradient(
+    0deg,
+    rgba(37, 99, 235, 0.055) 0px,
+    rgba(37, 99, 235, 0.055) 2px,
+    transparent 2px,
+    transparent 26px
+  );
+  background-attachment: fixed;
+}
+
 :root[data-theme="gray"] {
+  --bg-white: #FFFFFF;
   --bg-beige: #E4E4E7;
   --bg-beige-deep: #D4D4D8;
   --cover-warm: #A1A1AA;
@@ -1431,8 +1477,8 @@ h1, h2, h3, p {
   --ink: #18181B;
   --ink-hover: #27272A;
   --ink-muted: #3F3F46;
-  --accent: #52525B;
-  --accent-hover: #3F3F46;
+  --accent: #3F3F46;
+  --accent-hover: #27272A;
   --accent-soft: #D4D4D8;
 }
 
@@ -1572,20 +1618,40 @@ h1, h2, h3, p {
   border-color: #43434E;
 }
 
+:root[data-theme="red"] .mode-option:has(input:checked),
+:root[data-theme="green"] .mode-option:has(input:checked),
+:root[data-theme="blue"] .mode-option:has(input:checked),
+:root[data-theme="gray"] .mode-option:has(input:checked) {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #FFFFFF;
+}
+
+:root[data-theme="yellow"] .mode-option:has(input:checked) {
+  background: #B45309;
+  border-color: #B45309;
+  color: #FFFFFF;
+}
+
 /* Hover / pressed / active light bar in dark theme: crisp BLACK text */
 :root[data-theme="black"] .theme-swatch:hover,
 :root[data-theme="black"] .theme-swatch:active,
 :root[data-theme="black"] .theme-swatch.active,
+:root[data-theme="black"] .mode-option:has(input:checked),
+:root[data-theme="black"] .mode-option:has(input:checked):hover,
 :root[data-theme="black"] .btn-dark,
 :root[data-theme="black"] .btn-dark:hover,
 :root[data-theme="black"] .btn-dark:active,
+:root[data-theme="black"] .btn-accent,
+:root[data-theme="black"] .btn-accent:hover,
 :root[data-theme="black"] .filter-btn.active,
 :root[data-theme="black"] .filter-btn:hover,
 :root[data-theme="black"] .toast,
 :root[data-theme="black"] .btn-light,
 :root[data-theme="black"] .btn-light:hover,
 :root[data-theme="black"] .btn-outline:hover,
-:root[data-theme="black"] .cmt-action:hover {
+:root[data-theme="black"] .cmt-action:hover,
+:root[data-theme="black"] .cmt-avatar.is-inst {
   background: #F4F4F6;
   border-color: #F4F4F6;
   color: #121215;
@@ -1634,6 +1700,26 @@ h1, h2, h3, p {
 :root[data-theme="black"] textarea {
   background: #1B1B20;
   color: #F4F4F6;
+}
+
+.guest-auth-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.auth-guest-return {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+  text-align: center;
+}
+
+@media (max-width: 520px) {
+  .guest-auth-actions .btn {
+    padding: 6px 10px;
+    font-size: 12.5px;
+  }
 }
 
 /* ================= HOME COMMENTS SECTION ================= */
