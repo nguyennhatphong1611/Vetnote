@@ -142,10 +142,24 @@ module.exports = async function handler(req, res) {
     return res.status(400).json({ error: "EMPTY_MESSAGE" });
   }
 
-  const contents = trimmed.map((m) => ({
-    role: m.role === "assistant" ? "model" : "user",
-    parts: [{ text: m.text.trim().slice(0, 2000) }]
-  }));
+  // Gemini API requires the first turn to be "user" and roles to strictly alternate user/model
+  const contents = [];
+  for (const m of trimmed) {
+    const role = m.role === "assistant" ? "model" : "user";
+    const text = m.text.trim().slice(0, 2000);
+    if (!text) continue;
+    if (contents.length === 0 && role === "model") continue;
+    const prev = contents[contents.length - 1];
+    if (prev && prev.role === role) {
+      prev.parts[0].text += `\n${text}`;
+    } else {
+      contents.push({ role, parts: [{ text }] });
+    }
+  }
+
+  if (!contents.length) {
+    return res.status(400).json({ error: "EMPTY_MESSAGE" });
+  }
 
   const systemInstruction = buildSystemInstruction(payload.siteContext);
 

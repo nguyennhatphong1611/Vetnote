@@ -1417,8 +1417,8 @@ h1, h2, h3, p {
   flex-shrink: 0;
 }
 
-/* Bottom safe scroll clearance so mobile buttons are never covered by Pòn Pon AI */
-#app-shell main {
+/* Bottom safe scroll clearance on sub-pages (Home ends cleanly at footer) */
+#app-shell .page:not(#page-home) {
   padding-bottom: 112px;
 }
 
