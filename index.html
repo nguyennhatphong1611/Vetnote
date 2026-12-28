@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=20261228wordmark">
+  <link rel="stylesheet" href="style.css?v=20261228v2">
 </head>
 <body>
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
@@ -165,6 +165,54 @@
             </div>
           </aside>
         </div>
+
+        <!-- ===== HOME COMMENTS SECTION ===== -->
+        <section id="home-comments-section" class="comments-band" aria-label="Bình luận và hỏi đáp">
+          <div class="container">
+            <div class="comments-shell">
+              <div class="comments-head">
+                <div>
+                  <span class="kicker">TRAO ĐỔI CỘNG ĐỒNG</span>
+                  <h2 class="comments-title">Bình luận</h2>
+                </div>
+                <div class="comments-head-meta">
+                  <span id="home-comments-count" class="comments-count">0 bình luận</span>
+                  <button type="button" id="home-comments-refresh" class="btn btn-outline btn-sm">Làm mới</button>
+                </div>
+              </div>
+
+              <form id="home-comment-form" class="comment-composer">
+                <div id="home-comments-author-label" class="comment-author-label"></div>
+                <textarea id="home-comment-input" class="comment-input" rows="3" placeholder="Đặt câu hỏi về cách dùng web, môn học hoặc góp ý cho VetNote..." maxlength="1000" required></textarea>
+                <div class="comment-composer-actions">
+                  <span id="home-comments-status" class="comment-sync-note" hidden></span>
+                  <button type="submit" class="btn btn-dark">Gửi bình luận</button>
+                </div>
+              </form>
+
+              <div id="home-comments-list" class="comments-list"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===== ABOUT / FOOTER ===== -->
+        <footer class="site-footer" aria-label="Về chúng tôi">
+          <div class="container footer-inner">
+            <div class="footer-brand-col">
+              <div class="footer-wordmark">VETNOTE</div>
+              <p class="footer-tagline">Sổ tay học tập &amp; ôn thi nhóm nhỏ Thú y.</p>
+            </div>
+            <div class="footer-info-col">
+              <h3 class="footer-heading">Về chúng tôi</h3>
+              <ul class="footer-contact-list">
+                <li><strong>Chủ web:</strong> Nguyễn Nhật Phong</li>
+                <li><strong>Email:</strong> <a href="mailto:nguyennhatphong1611@gmail.com">nguyennhatphong1611@gmail.com</a></li>
+                <li><strong>Số điện thoại:</strong> <a href="tel:+84869537735">+84 869537735</a></li>
+                <li><strong>Giờ làm việc:</strong> Từ 8h-17h, thứ 2 đến thứ 6 (trừ ngày lễ)</li>
+              </ul>
+            </div>
+          </div>
+        </footer>
       </section>
 
       <!-- ===== PAGE 2: COURSES LIST ===== -->
@@ -508,6 +556,7 @@
   <script src="data.js?v=20261228drag"></script>
   <script src="app.js?v=20261227books"></script>
   <script src="books.js?v=20261228drag"></script>
-  <script src="assistant.js?v=20261228status"></script>
+  <script src="assistant.js?v=20261228birdfix"></script>
+  <script src="comments.js?v=20261228v1"></script>
 </body>
 </html>

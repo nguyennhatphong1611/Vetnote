@@ -303,6 +303,44 @@ function doGet(e) {
       });
     }
 
+    if (action === "list_comments") {
+      var sheetComments = getOrCreateSheet(ss, "BinhLuan", [
+        "CommentId",
+        "ParentId",
+        "ThoiGian",
+        "HoTen",
+        "MSSV",
+        "VaiTro",
+        "NoiDung",
+        "LikesJson",
+        "DislikesJson"
+      ]);
+      var cRows = sheetComments.getDataRange().getValues();
+      var comments = [];
+      for (var cmi = 1; cmi < cRows.length; cmi++) {
+        var cId = String(cRows[cmi][0] || "").trim();
+        if (!cId) continue;
+        var likesArr = [];
+        var dislikesArr = [];
+        try { likesArr = JSON.parse(String(cRows[cmi][7] || "[]")); } catch (errL) { likesArr = []; }
+        try { dislikesArr = JSON.parse(String(cRows[cmi][8] || "[]")); } catch (errD) { dislikesArr = []; }
+        if (!Array.isArray(likesArr)) likesArr = [];
+        if (!Array.isArray(dislikesArr)) dislikesArr = [];
+        comments.push({
+          id: cId,
+          parentId: String(cRows[cmi][1] || "").trim(),
+          createdAt: String(cRows[cmi][2] || ""),
+          name: String(cRows[cmi][3] || "").trim() || "Sinh viên",
+          mssv: String(cRows[cmi][4] || "").trim(),
+          role: String(cRows[cmi][5] || "student").trim() || "student",
+          text: String(cRows[cmi][6] || "").trim(),
+          likes: likesArr,
+          dislikes: dislikesArr
+        });
+      }
+      return jsonOut({ status: "ok", comments: comments });
+    }
+
     return jsonOut({
       status: "ok",
       sheet: ss.getName(),
@@ -520,6 +558,61 @@ function doPost(e) {
     } else if (type === "announcement") {
       var sheetNotice = getOrCreateSheet(ss, "ThongBao", ["ThoiGian", "PhanLoai", "TieuDe", "NoiDung"]);
       sheetNotice.appendRow([time, p.tag || "", p.title || "", p.body || ""]);
+    } else if (type === "add_comment") {
+      var sheetAddC = getOrCreateSheet(ss, "BinhLuan", [
+        "CommentId",
+        "ParentId",
+        "ThoiGian",
+        "HoTen",
+        "MSSV",
+        "VaiTro",
+        "NoiDung",
+        "LikesJson",
+        "DislikesJson"
+      ]);
+      var newCId = String(p.id || ("cmt_" + new Date().getTime() + "_" + Math.floor(Math.random() * 1000))).trim();
+      var cText = String(p.text || "").trim();
+      if (cText) {
+        sheetAddC.appendRow([
+          newCId,
+          String(p.parentId || "").trim(),
+          time,
+          String(p.name || "Sinh viên").trim(),
+          String(p.mssv || "").trim(),
+          String(p.role || "student").trim(),
+          cText,
+          "[]",
+          "[]"
+        ]);
+      }
+      return jsonOut({ status: "ok", type: type, id: newCId });
+    } else if (type === "react_comment") {
+      var sheetReactC = ss.getSheetByName("BinhLuan");
+      if (sheetReactC) {
+        var rVals = sheetReactC.getDataRange().getValues();
+        var targetCId = String(p.commentId || "").trim();
+        var voterId = String(p.voterId || "").trim();
+        var reaction = String(p.reaction || "none").trim();
+        if (targetCId && voterId) {
+          for (var ri = rVals.length - 1; ri >= 1; ri--) {
+            if (String(rVals[ri][0] || "").trim() === targetCId) {
+              var likes = [];
+              var dislikes = [];
+              try { likes = JSON.parse(String(rVals[ri][7] || "[]")); } catch (errL2) { likes = []; }
+              try { dislikes = JSON.parse(String(rVals[ri][8] || "[]")); } catch (errD2) { dislikes = []; }
+              if (!Array.isArray(likes)) likes = [];
+              if (!Array.isArray(dislikes)) dislikes = [];
+              likes = likes.filter(function (v) { return v !== voterId; });
+              dislikes = dislikes.filter(function (v) { return v !== voterId; });
+              if (reaction === "like") likes.push(voterId);
+              if (reaction === "dislike") dislikes.push(voterId);
+              sheetReactC.getRange(ri + 1, 8, 1, 2).setValues([[JSON.stringify(likes), JSON.stringify(dislikes)]]);
+              break;
+            }
+          }
+        }
+      }
+      return jsonOut({ status: "ok", type: type });
     } else if (type === "ping") {
       var sheetLog = getOrCreateSheet(ss, "KiemTraKetNoi", ["ThoiGian", "NguoiGui", "MSSV"]);
       sheetLog.appendRow([time, p.sender || "", p.mssv || ""]);

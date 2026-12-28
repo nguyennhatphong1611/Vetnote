@@ -345,7 +345,7 @@
         align-items: center;
         justify-content: space-between;
         gap: 10px;
-        padding: 13px 15px;
+        padding: 13px 16px 13px 20px;
         background: var(--ink, #261D17);
         color: #FFFFFF;
         cursor: grab;
@@ -362,8 +362,9 @@
         min-width: 0;
       }
       .vn-bird-perch {
-        width: 44px;
+        width: 48px;
         height: 36px;
+        margin-left: 2px;
         flex-shrink: 0;
       }
       .vn-ai-header-title {
@@ -677,28 +678,43 @@
       const isMobile = window.innerWidth <= 520;
       const fabRight = isMobile ? 14 : 22;
       const fabBottom = isMobile ? 88 : 96;
-      const fabWidth = fab.offsetWidth || 76;
-      const fabHeight = fab.offsetHeight || 84;
-      const birdHeight = birdSvg ? birdSvg.getBoundingClientRect().height || 58 : 58;
+      const fabWidth = fab.offsetWidth || 84;
+      const fabHeight = fab.offsetHeight || 86;
+      const birdWidth = birdSvg ? birdSvg.offsetWidth || (isMobile ? 60 : 68) : (isMobile ? 60 : 68);
+      const birdHeight = birdSvg ? birdSvg.offsetHeight || (isMobile ? 52 : 58) : (isMobile ? 52 : 58);
+
+      // Anchor scale/translate strictly on the bird SVG center (not the label underneath)
+      const originY = 4 + birdHeight / 2;
+      fab.style.transformOrigin = `50% ${originY}px`;
 
       const baseCx = window.innerWidth - fabRight - fabWidth / 2;
-      const baseCy = window.innerHeight - fabBottom - fabHeight + 4 + birdHeight / 2;
+      const baseCy = window.innerHeight - fabBottom - fabHeight + originY;
 
-      const panelHeight = panel.offsetHeight || Math.min(540, window.innerHeight - 80);
+      const panelHeight = panel.offsetHeight || Math.min(isMobile ? Math.round(window.innerHeight * 0.76) : 540, window.innerHeight - 80);
       const panelLeft = getPanelLeft();
       const panelTop = window.innerHeight - panelHeight;
 
-      const targetCx = panelLeft + 15 + 22;
-      const targetCy = panelTop + 31;
+      // Measure the actual #vn-bird-perch slot inside the header for pixel-accurate alignment
+      const perchEl = document.getElementById("vn-bird-perch");
+      const headerPadLeft = 20;
+      const perchWidth = perchEl ? perchEl.offsetWidth || 48 : 48;
+      const perchHeight = perchEl ? perchEl.offsetHeight || 36 : 36;
+      const perchLeftInPanel = perchEl && perchEl.offsetLeft ? perchEl.offsetLeft : headerPadLeft + 2;
+      const perchTopInPanel = perchEl && perchEl.offsetTop ? perchEl.offsetTop : 13;
+
+      const targetCx = panelLeft + perchLeftInPanel + perchWidth / 2;
+      const targetCy = panelTop + perchTopInPanel + perchHeight / 2;
 
       const dx = Math.round(targetCx - baseCx);
       const dy = Math.round(targetCy - baseCy);
+
+      const targetScale = Math.min(0.66, (perchWidth - 4) / Math.max(birdWidth, 1));
 
       if (instant) {
         fab.style.transition = "none";
       }
       fab.classList.add("is-perched");
-      fab.style.transform = `translate3d(${dx}px, ${dy}px, 0) scale(0.68)`;
+      fab.style.transform = `translate3d(${dx}px, ${dy}px, 0) scale(${targetScale.toFixed(3)})`;
       if (instant) {
         void fab.offsetWidth;
         fab.style.transition = "";
