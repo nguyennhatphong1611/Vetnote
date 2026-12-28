@@ -2021,6 +2021,44 @@
     if (toastMsg) showToast(toastMsg);
   }
 
+  function formatDobDisplay(raw) {
+    const s = String(raw || "").trim();
+    if (!s) return "";
+    // DD/MM/YYYY or DD-MM-YYYY
+    const dmy = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+    if (dmy) {
+      return `${dmy[1].padStart(2, "0")}/${dmy[2].padStart(2, "0")}/${dmy[3]}`;
+    }
+    // Plain YYYY-MM-DD (no time)
+    const ymd = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+    if (ymd) {
+      return `${ymd[3].padStart(2, "0")}/${ymd[2].padStart(2, "0")}/${ymd[1]}`;
+    }
+    // ISO timestamp from Google Sheets (e.g., 2006-11-15T17:00:00.000Z)
+    if (s.includes("T") || !Number.isNaN(Date.parse(s))) {
+      const d = new Date(s);
+      if (!Number.isNaN(d.getTime())) {
+        const dd = String(d.getDate()).padStart(2, "0");
+        const mm = String(d.getMonth() + 1).padStart(2, "0");
+        const yyyy = d.getFullYear();
+        return `${dd}/${mm}/${yyyy}`;
+      }
+    }
+    return s;
+  }
+
+  function isValidDobString(dobStr) {
+    if (!dobStr) return true;
+    const m = dobStr.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+    if (!m) return false;
+    const dd = Number(m[1]);
+    const mm = Number(m[2]);
+    const yyyy = Number(m[3]);
+    if (yyyy < 1900 || yyyy > 2030 || mm < 1 || mm > 12 || dd < 1 || dd > 31) return false;
+    const d = new Date(yyyy, mm - 1, dd);
+    return d.getFullYear() === yyyy && d.getMonth() === mm - 1 && d.getDate() === dd;
+  }
+
   function renderProfilePage(populateInputs = true) {
     const u = state.currentUser;
     if (!u) {
@@ -2031,7 +2069,7 @@
     document.getElementById("profile-mssv").textContent = u.mssv || "—";
     document.getElementById("profile-role").textContent = u.role === "instructor" ? "Giảng viên" : "Sinh viên";
     if (populateInputs) {
-      document.getElementById("profile-dob").value = u.dob || "";
+      document.getElementById("profile-dob").value = formatDobDisplay(u.dob);
       document.getElementById("profile-hometown").value = u.hometown || "";
       document.getElementById("profile-email").value = u.email || "";
     }
@@ -2089,6 +2127,20 @@
       });
     }
 
+    const dobInput = document.getElementById("profile-dob");
+    if (dobInput) {
+      dobInput.addEventListener("input", () => {
+        const digits = dobInput.value.replace(/\D/g, "").slice(0, 8);
+        let formatted = digits;
+        if (digits.length > 4) {
+          formatted = `${digits.slice(0, 2)}/${digits.slice(2, 4)}/${digits.slice(4)}`;
+        } else if (digits.length > 2) {
+          formatted = `${digits.slice(0, 2)}/${digits.slice(2)}`;
+        }
+        dobInput.value = formatted;
+      });
+    }
+
     if (infoForm) {
       infoForm.addEventListener("submit", (e) => {
         e.preventDefault();
@@ -2096,7 +2148,13 @@
           openAuthModal("login", "Vui lòng đăng nhập để lưu thông tin hồ sơ.");
           return;
         }
-        const dob = document.getElementById("profile-dob").value;
+        const rawDob = document.getElementById("profile-dob").value.trim();
+        const dob = formatDobDisplay(rawDob);
+        if (dob && !isValidDobString(dob)) {
+          showToast("Ngày sinh chưa hợp lệ — hãy nhập theo dạng DD/MM/YYYY (ví dụ: 16/11/2006)");
+          return;
+        }
+        if (dobInput) dobInput.value = dob;
         const hometown = document.getElementById("profile-hometown").value.trim();
         const email = document.getElementById("profile-email").value.trim();
         persistCurrentUserProfile({ dob, hometown, email }, "Đã lưu hồ sơ cá nhân");

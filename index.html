@@ -500,7 +500,7 @@
             <form id="profile-info-form" class="form-stack">
               <div class="field">
                 <label for="profile-dob">Ngày tháng năm sinh</label>
-                <input type="date" id="profile-dob">
+                <input type="text" id="profile-dob" inputmode="numeric" placeholder="DD/MM/YYYY (ví dụ: 16/11/2006)" maxlength="10" autocomplete="bday">
               </div>
               <div class="field">
                 <label for="profile-hometown">Quê quán</label>
@@ -558,7 +558,7 @@
   </div>
 
   <script src="data.js?v=20261228drag"></script>
-  <script src="app.js?v=20261228walk"></script>
+  <script src="app.js?v=20261228dob"></script>
   <script src="books.js?v=20261228drag"></script>
   <script src="assistant.js?v=20261228walk"></script>
   <script src="comments.js?v=20261228auth"></script>
