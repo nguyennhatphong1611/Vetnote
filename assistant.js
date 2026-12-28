@@ -196,42 +196,105 @@
       .vn-ai-fab {
         position: fixed;
         right: 22px;
-        bottom: 22px;
+        bottom: 96px;
         z-index: 950;
         display: inline-flex;
+        flex-direction: column;
         align-items: center;
-        gap: 9px;
-        padding: 11px 16px;
-        border-radius: 999px;
-        border: 1px solid rgba(255,255,255,0.16);
-        background: var(--ink, #261D17);
-        color: #FFFFFF;
-        font-size: 14px;
-        font-weight: 600;
+        gap: 3px;
+        padding: 4px;
+        border: none;
+        background: transparent;
         cursor: pointer;
-        box-shadow: 0 10px 28px rgba(38, 29, 23, 0.22);
-        transition: transform 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease;
+        animation: vn-bird-hover 2.2s ease-in-out infinite;
+        transition: filter 0.18s ease;
+        -webkit-tap-highlight-color: transparent;
       }
       .vn-ai-fab:hover {
-        background: var(--ink-hover, #3D2F26);
-        transform: translateY(-2px);
-        box-shadow: 0 14px 32px rgba(38, 29, 23, 0.28);
+        filter: drop-shadow(0 8px 14px rgba(38, 29, 23, 0.22));
+      }
+      .vn-ai-fab:hover .vn-bird-svg {
+        transform: scale(1.08);
+      }
+      .vn-bird-svg {
+        width: 68px;
+        height: 58px;
+        display: block;
+        overflow: visible;
+        filter: drop-shadow(0 5px 9px rgba(38, 29, 23, 0.18));
+        transition: transform 0.18s ease;
+      }
+      .vn-bird-wing-back {
+        transform-origin: 35px 25px;
+        animation: vn-wing-flap-back 0.36s ease-in-out infinite alternate;
+      }
+      .vn-bird-wing-front {
+        transform-origin: 36px 30px;
+        animation: vn-wing-flap-front 0.36s ease-in-out infinite alternate;
+      }
+      .vn-bird-tail {
+        transform-origin: 50px 35px;
+        animation: vn-tail-wag 0.72s ease-in-out infinite alternate;
+      }
+      .vn-ai-fab-label {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 3px 10px;
+        border-radius: 999px;
+        background: var(--ink, #261D17);
+        color: #FFFFFF;
+        font-size: 11.5px;
+        font-weight: 600;
+        box-shadow: 0 4px 12px rgba(38, 29, 23, 0.22);
+        white-space: nowrap;
       }
       .vn-ai-fab-dot {
-        width: 8px;
-        height: 8px;
+        width: 6px;
+        height: 6px;
         border-radius: 50%;
         background: #4ADE80;
-        box-shadow: 0 0 0 3px rgba(74, 222, 128, 0.25);
         flex-shrink: 0;
+      }
+      @keyframes vn-bird-hover {
+        0%, 100% {
+          transform: translateY(0px) rotate(-1.5deg);
+        }
+        50% {
+          transform: translateY(-9px) rotate(1.5deg);
+        }
+      }
+      @keyframes vn-wing-flap-front {
+        0% {
+          transform: rotate(-30deg) scaleY(0.9);
+        }
+        100% {
+          transform: rotate(34deg) scaleY(1.06);
+        }
+      }
+      @keyframes vn-wing-flap-back {
+        0% {
+          transform: rotate(-20deg) scaleY(0.92);
+        }
+        100% {
+          transform: rotate(28deg) scaleY(1.04);
+        }
+      }
+      @keyframes vn-tail-wag {
+        0% {
+          transform: rotate(-6deg);
+        }
+        100% {
+          transform: rotate(8deg);
+        }
       }
       .vn-ai-panel {
         position: fixed;
         right: 22px;
-        bottom: 82px;
+        bottom: 184px;
         z-index: 960;
         width: min(390px, calc(100vw - 24px));
-        height: min(560px, calc(100vh - 110px));
+        height: min(500px, calc(100vh - 208px));
         background: var(--bg-white, #FFFFFF);
         border: 1px solid var(--border-strong, #D3C5B4);
         border-radius: 14px;
@@ -386,15 +449,17 @@
       @media (max-width: 520px) {
         .vn-ai-fab {
           right: 14px;
-          bottom: 14px;
-          padding: 10px 14px;
-          font-size: 13.5px;
+          bottom: 88px;
+        }
+        .vn-bird-svg {
+          width: 60px;
+          height: 52px;
         }
         .vn-ai-panel {
           right: 10px;
-          bottom: 70px;
+          bottom: 168px;
           width: calc(100vw - 20px);
-          height: min(72vh, 520px);
+          height: min(64vh, 470px);
         }
       }
     `;
@@ -409,7 +474,27 @@
     fab.id = "vn-ai-fab";
     fab.className = "vn-ai-fab";
     fab.setAttribute("aria-label", "Mở trợ lý AI VetNote");
-    fab.innerHTML = `<span class="vn-ai-fab-dot" aria-hidden="true"></span><span>Trợ lý AI</span>`;
+    fab.innerHTML = `
+      <svg class="vn-bird-svg" viewBox="0 0 72 62" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <g class="vn-bird-wing-back">
+          <path d="M33 25 C40 8, 56 8, 55 21 C54 27, 44 29, 35 28 Z" fill="#2B7A9B" />
+        </g>
+        <g class="vn-bird-tail">
+          <path d="M49 34 L65 27 L62 36 L67 42 L49 40 Z" fill="#2B7A9B" />
+        </g>
+        <ellipse cx="35" cy="36" rx="18" ry="14.5" fill="#3FA3C8" />
+        <path d="M20 38 C23 48, 39 50, 48 43 C42 44, 28 43, 20 38 Z" fill="#FFF5E4" />
+        <circle cx="23" cy="25" r="11.5" fill="#3FA3C8" />
+        <path d="M12 24 L4 27.5 L12.5 30 Z" fill="#F59E0B" />
+        <circle cx="19.5" cy="23.5" r="2.4" fill="#1F1916" />
+        <circle cx="18.7" cy="22.7" r="0.85" fill="#FFFFFF" />
+        <ellipse cx="23.5" cy="28" rx="2.6" ry="1.5" fill="#F9A8A8" opacity="0.85" />
+        <g class="vn-bird-wing-front">
+          <path d="M33 30 C42 15, 58 18, 55 31 C52 38, 40 39, 32 35 Z" fill="#66C4E3" stroke="#2B7A9B" stroke-width="1.2" />
+        </g>
+        <path d="M30 49 L28 54 M38 49 L39 54" stroke="#D97706" stroke-width="2" stroke-linecap="round" />
+      </svg>
+      <span class="vn-ai-fab-label"><span class="vn-ai-fab-dot" aria-hidden="true"></span>Trợ lý AI</span>`;
 
     const panel = document.createElement("aside");
     panel.id = "vn-ai-panel";
