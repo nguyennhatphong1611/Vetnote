@@ -109,15 +109,19 @@ h1, h2, h3, p {
 }
 
 .auth-title {
-  font-size: 28px;
-  font-weight: 700;
-  letter-spacing: -0.025em;
+  font-family: "Montserrat", "Segoe UI", system-ui, -apple-system, sans-serif;
+  font-size: 26px;
+  font-weight: 600;
+  letter-spacing: 0.34em;
+  text-transform: uppercase;
+  color: var(--ink);
+  line-height: 1.2;
 }
 
 .auth-subtitle {
-  margin-top: 4px;
+  margin-top: 8px;
   color: var(--ink-muted);
-  font-size: 14px;
+  font-size: 13.5px;
 }
 
 .auth-tabs {
@@ -422,10 +426,19 @@ h1, h2, h3, p {
 }
 
 .brand-name {
-  font-size: 18px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
+  font-family: "Montserrat", "Segoe UI", system-ui, -apple-system, sans-serif;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 0.3em;
+  margin-right: -0.3em;
+  text-transform: uppercase;
   color: var(--ink);
+  line-height: 1;
+  transition: opacity 0.2s ease;
+}
+
+.brand-link:hover .brand-name {
+  opacity: 0.72;
 }
 
 .main-nav {
