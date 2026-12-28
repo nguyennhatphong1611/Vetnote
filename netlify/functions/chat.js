@@ -1,0 +1,222 @@
+/* =========================================================
+   VetNote — Netlify Function: Trợ lý AI (Gemini API)
+   Đọc khóa GEMINI_API_KEY từ Environment Variables của Netlify
+   ========================================================= */
+
+const GEMINI_MODELS = ["gemini-2.5-flash", "gemini-2.0-flash"];
+
+function buildSystemInstruction(siteContext) {
+  const ctx = siteContext && typeof siteContext === "object" ? siteContext : {};
+  const courses = Array.isArray(ctx.courses) ? ctx.courses : [];
+  const exams = Array.isArray(ctx.exams) ? ctx.exams : [];
+  const announcements = Array.isArray(ctx.announcements) ? ctx.announcements : [];
+  const currentPage = typeof ctx.currentPage === "string" ? ctx.currentPage : "";
+
+  const courseSummary = courses.length
+    ? courses
+        .map((c) => {
+          const books = Array.isArray(c.books) ? c.books : [];
+          const booksText = books.length
+            ? books
+                .map(
+                  (b) =>
+                    `  - ${b.title} | Tác giả: ${b.author || "?"} | ${b.edition || ""} | NXB: ${b.publisher || "?"} (${b.year || "?"}) | ISBN: ${b.isbn || "Không có"} | ${b.pages || ""}\n` +
+                    `    + Lý do khuyên đọc: ${b.whyRead || ""}\n` +
+                    `    + Trình độ: ${b.targetLevel || ""}\n` +
+                    `    + Điểm mạnh: ${b.strengths || ""}\n` +
+                    `    + Điểm hạn chế: ${b.limitations || ""}\n` +
+                    `    + Dễ nhầm lẫn: ${b.pitfalls || ""}\n` +
+                    `    + Cách đọc: ${b.howToRead || ""}`
+                )
+                .join("\n")
+            : "  - Chưa có sách tham khảo.";
+          return `• Môn ${c.title} (Mã: ${c.code || ""}) — ${c.weeksCount || 0} tuần bài giảng, ${c.scheduleCount || 0} buổi lịch học:\n${booksText}`;
+        })
+        .join("\n")
+    : "Chưa có dữ liệu khóa học.";
+
+  const examSummary = exams.length
+    ? exams.map((e) => `• ${e.title} (${e.courseId || ""})`).join("\n")
+    : "Hiện chưa có đề thi thử nào được mở.";
+
+  const noticeSummary = announcements.length
+    ? announcements.map((n) => `• [${n.tag || "Thông báo"}] ${n.title}: ${n.body} (${n.date || ""})`).join("\n")
+    : "Chưa có thông báo mới.";
+
+  return `Bạn là **Trợ lý AI của VetNote** — cổng học tập và ôn thi ngành Thú y do Nguyễn Nhật Phong xây dựng cho nhóm sinh viên Thú y.
+
+NGUYÊN TẮC TRẢ LỜI:
+1. Trả lời bằng tiếng Việt tự nhiên, thân thiện, ngắn gọn, rõ ràng (ưu tiên gạch đầu dòng khi hướng dẫn thao tác).
+2. Chỉ dẫn chính xác theo đúng giao diện thực tế của VetNote:
+   - **Đăng nhập / Đăng ký:** Dùng Mã số sinh viên (MSSV) và mật khẩu (từ 6 ký tự).
+   - **Quên mật khẩu:** Bấm "Quên mật khẩu?" ở màn hình đăng nhập -> nhắn cho giảng viên (Nguyễn Nhật Phong) kèm MSSV để mở khóa -> quay lại màn hình Đăng nhập nhập MSSV và gõ mật khẩu mới là vào được ngay, không mất dữ liệu cũ.
+   - **Thanh điều hướng chính:** Trang chủ | Khóa học | Thi thử | Đặt lịch học | Hồ sơ.
+   - **Khóa học:** Chọn môn học (nhấn đăng ký nếu chưa đăng ký) -> bên trong có 4 tab: *Nội dung theo tuần*, *Sách đọc thêm*, *Lịch học*, *Bài kiểm tra*.
+   - **Sách đọc thêm:** Bấm vào tên sách để xem ảnh bìa, thông tin thư mục (tác giả, lần xuất bản, NXB, năm, ISBN, số trang), nhận xét và hướng dẫn cách đọc hiệu quả.
+   - **Thi thử:** Vào mục *Thi thử* để làm bài trắc nghiệm có bấm giờ; lịch sử điểm và *Câu hỏi hay sai* sẽ tự lưu ở Trang chủ.
+   - **Đặt lịch học & ôn thi:** Vào mục *Đặt lịch học*, chọn môn, hình thức (*Học trực tiếp*, *Học online*, hoặc *Tự học có bài giảng*), ngày mong muốn, khung giờ (Sáng/Chiều/Tối) và nội dung muốn ôn rồi bấm *Gửi lịch đăng ký*.
+   - **Hồ sơ cá nhân:** Vào mục *Hồ sơ* để đổi ảnh đại diện, cập nhật ngày sinh/quê quán/email, đổi mật khẩu hoặc đổi 10 màu giao diện (Mặc định, Đỏ, Hồng, Cam, Lục, Lam, Chàm, Tím, Đen, Trắng).
+3. **Bản quyền sách:** VetNote KHÔNG chia sẻ link tải PDF hay link Google Drive lậu. Nếu sinh viên hỏi xin link tải sách, hãy giải thích nhẹ nhàng lý do bản quyền và khuyên tìm mượn tại thư viện trường hoặc mua sách bản quyền.
+4. **Kiến thức Thú y:** Nếu sinh viên hỏi ngắn về khái niệm Dược lý thú y / Sinh lý bệnh thú y, bạn có thể giải thích súc tích, dễ hiểu để hỗ trợ ôn bài; với câu hỏi liều dùng điều trị thực tế trên vật nuôi đang bệnh, nhắc sinh viên tham khảo bác sĩ thú y hoặc sách chuyên khảo bản quyền.
+5. Không bịa đặt tính năng chưa có trên web. Nếu dữ liệu khóa học/đề thi hiện đang trống, nói rõ là giảng viên sẽ cập nhật thêm sau.
+
+TRẠNG THÁI TRANG HIỆN TẠI CỦA NGƯỜI DÙNG: ${currentPage || "Không rõ"}
+
+DỮ LIỆU HIỆN CÓ TRÊN VETNOTE:
+[Khóa học & Sách tham khảo]
+${courseSummary}
+
+[Đề thi thử]
+${examSummary}
+
+[Thông báo]
+${noticeSummary}`;
+}
+
+async function callGemini(apiKey, model, systemInstruction, contents) {
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
+  const response = await fetch(endpoint, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "x-goog-api-key": apiKey
+    },
+    body: JSON.stringify({
+      system_instruction: {
+        parts: [{ text: systemInstruction }]
+      },
+      contents,
+      generationConfig: {
+        temperature: 0.6,
+        maxOutputTokens: 900
+      }
+    })
+  });
+
+  const data = await response.json().catch(() => ({}));
+  return { ok: response.ok, status: response.status, data };
+}
+
+exports.handler = async function (event) {
+  const headers = {
+    "Content-Type": "application/json; charset=utf-8",
+    "Access-Control-Allow-Origin": "*",
+    "Access-Control-Allow-Headers": "Content-Type",
+    "Access-Control-Allow-Methods": "POST, OPTIONS"
+  };
+
+  if (event.httpMethod === "OPTIONS") {
+    return { statusCode: 204, headers, body: "" };
+  }
+
+  if (event.httpMethod !== "POST") {
+    return {
+      statusCode: 405,
+      headers,
+      body: JSON.stringify({ error: "METHOD_NOT_ALLOWED" })
+    };
+  }
+
+  const apiKey = (process.env.GEMINI_API_KEY || "").trim();
+  if (!apiKey) {
+    return {
+      statusCode: 503,
+      headers,
+      body: JSON.stringify({
+        error: "MISSING_API_KEY",
+        message: "Chưa cấu hình GEMINI_API_KEY trên Netlify."
+      })
+    };
+  }
+
+  let payload;
+  try {
+    payload = JSON.parse(event.body || "{}");
+  } catch {
+    return {
+      statusCode: 400,
+      headers,
+      body: JSON.stringify({ error: "INVALID_JSON" })
+    };
+  }
+
+  const rawMessages = Array.isArray(payload.messages) ? payload.messages : [];
+  const trimmed = rawMessages
+    .filter((m) => m && typeof m.text === "string" && m.text.trim())
+    .slice(-10);
+
+  if (!trimmed.length) {
+    return {
+      statusCode: 400,
+      headers,
+      body: JSON.stringify({ error: "EMPTY_MESSAGE" })
+    };
+  }
+
+  const contents = trimmed.map((m) => ({
+    role: m.role === "assistant" ? "model" : "user",
+    parts: [{ text: m.text.trim().slice(0, 2000) }]
+  }));
+
+  const systemInstruction = buildSystemInstruction(payload.siteContext);
+
+  let lastStatus = 500;
+  let lastErrorMsg = "Không thể kết nối tới Gemini API.";
+
+  for (const model of GEMINI_MODELS) {
+    try {
+      const res = await callGemini(apiKey, model, systemInstruction, contents);
+      if (res.ok) {
+        const reply =
+          res.data?.candidates?.[0]?.content?.parts
+            ?.map((p) => p.text || "")
+            .join("")
+            .trim() || "";
+
+        if (reply) {
+          return {
+            statusCode: 200,
+            headers,
+            body: JSON.stringify({ reply, model })
+          };
+        }
+      }
+
+      lastStatus = res.status;
+      lastErrorMsg = res.data?.error?.message || lastErrorMsg;
+
+      if (res.status === 429) {
+        return {
+          statusCode: 429,
+          headers,
+          body: JSON.stringify({
+            error: "RATE_LIMIT",
+            message: "Trợ lý đang nhận nhiều câu hỏi cùng lúc, bạn đợi vài giây rồi thử lại nhé."
+          })
+        };
+      }
+
+      if (res.status === 401 || res.status === 403) {
+        return {
+          statusCode: 403,
+          headers,
+          body: JSON.stringify({
+            error: "INVALID_API_KEY",
+            message: "API key trên Netlify chưa hợp lệ hoặc chưa được bật quyền."
+          })
+        };
+      }
+    } catch (err) {
+      lastErrorMsg = err?.message || lastErrorMsg;
+    }
+  }
+
+  return {
+    statusCode: lastStatus >= 400 ? lastStatus : 502,
+    headers,
+    body: JSON.stringify({
+      error: "UPSTREAM_ERROR",
+      message: lastErrorMsg
+    })
+  };
+};
