@@ -205,10 +205,19 @@
         padding: 4px;
         border: none;
         background: transparent;
-        cursor: pointer;
+        cursor: grab;
+        touch-action: none;
+        user-select: none;
         transform-origin: center 33px;
         transition: transform 0.56s cubic-bezier(0.22, 1, 0.36, 1), filter 0.18s ease, bottom 0.32s ease;
         -webkit-tap-highlight-color: transparent;
+      }
+      .vn-ai-fab.is-fab-dragging {
+        cursor: grabbing;
+        transition: none;
+      }
+      .vn-ai-fab.is-perched {
+        cursor: pointer;
       }
       /* Only Chim Pòn Pon (Lam / blue) hovers in the air */
       .vn-ai-fab.is-flying {
@@ -944,12 +953,21 @@
       });
     }
 
-    // Hide AI mascot & chat panel while on Login / Register screen
+    // Hide AI mascot & chat panel while on Login/Register screen OR when disabled in Profile
+    const AI_ENABLED_KEY = "vetnote_ai_enabled_v1";
+    let aiEnabled = true;
+    try {
+      aiEnabled = localStorage.getItem(AI_ENABLED_KEY) !== "false";
+    } catch {
+      aiEnabled = true;
+    }
+
     const authViewEl = document.getElementById("auth-view");
     function syncAuthVisibility() {
       const onAuthScreen = Boolean(authViewEl && !authViewEl.hidden);
-      fab.hidden = onAuthScreen;
-      if (onAuthScreen) {
+      const shouldHide = onAuthScreen || !aiEnabled;
+      fab.hidden = shouldHide;
+      if (shouldHide) {
         if (isOpen && typeof togglePanel === "function") {
           togglePanel(false);
         }
@@ -958,6 +976,15 @@
         panel.hidden = false;
       }
     }
+    window.setVetNoteAiEnabled = function (enabled) {
+      aiEnabled = Boolean(enabled);
+      try {
+        localStorage.setItem(AI_ENABLED_KEY, aiEnabled ? "true" : "false");
+      } catch {
+        // ignore
+      }
+      syncAuthVisibility();
+    };
     syncAuthVisibility();
     if (authViewEl && typeof MutationObserver === "function") {
       const authObserver = new MutationObserver(syncAuthVisibility);
@@ -1083,19 +1110,13 @@
     function returnBirdHome() {
       fab.classList.remove("is-perched");
       fab.style.transform = "";
-      fab.style.right = `${patrolBaseRight() + patrolOffset}px`;
+      fab.style.right = `${clampFabRight(patrolCurrentRight)}px`;
     }
 
-    // ---- Lively Patrol Controller (walk legs, turn left/right, cute idle gestures) ----
+    // ---- Lively Patrol + Horizontal Drag Controller ----
     const emoteEl = document.getElementById("vn-mascot-emote");
     const CUTE_GESTURES = ["gesture-happy", "gesture-curious", "gesture-wave"];
     const CUTE_EMOTES = ["♥", "✦", "♪", "★"];
-    let patrolOffset = 0; // px moved left from base right edge (0..maxOffset)
-    let patrolTarget = 0;
-    let patrolPhase = "idle"; // "walk" | "idle"
-    let patrolPhaseUntil = performance.now() + 1800;
-    let patrolHovered = false;
-    let patrolLastTs = performance.now();
 
     function patrolBaseRight() {
       return window.innerWidth <= 520 ? 14 : 22;
@@ -1103,6 +1124,42 @@
 
     function patrolMaxOffset() {
       return window.innerWidth <= 520 ? 56 : 118;
+    }
+
+    function clampFabRight(r) {
+      const minR = 10;
+      const fabW = fab.offsetWidth || 84;
+      const maxR = Math.max(minR, window.innerWidth - fabW - 10);
+      return Math.min(Math.max(minR, r), maxR);
+    }
+
+    let patrolZoneMin = patrolBaseRight();
+    let patrolZoneMax = clampFabRight(patrolBaseRight() + patrolMaxOffset());
+    let patrolCurrentRight = patrolZoneMin;
+    let patrolTargetRight = patrolZoneMin;
+    let patrolPhase = "idle"; // "walk" | "idle"
+    let patrolPhaseUntil = performance.now() + 1800;
+    let patrolHovered = false;
+    let patrolLastTs = performance.now();
+
+    let isFabDragging = false;
+    let fabDragMoved = false;
+    let suppressNextFabClick = false;
+    let fabDragStartX = 0;
+    let fabDragStartRight = patrolZoneMin;
+
+    function reanchorPatrolZoneAround(centerRight) {
+      const span = patrolMaxOffset();
+      const half = span / 2;
+      const clampedCenter = clampFabRight(centerRight);
+      let zMin = clampFabRight(clampedCenter - half);
+      let zMax = clampFabRight(zMin + span);
+      zMin = clampFabRight(zMax - span);
+      patrolZoneMin = Math.min(zMin, zMax);
+      patrolZoneMax = Math.max(zMin, zMax);
+      patrolCurrentRight = clampedCenter;
+      patrolTargetRight = clampedCenter;
+      fab.style.right = `${Math.round(patrolCurrentRight)}px`;
     }
 
     function clearIdleGestures() {
@@ -1125,46 +1182,120 @@
       fab.classList.remove("is-walking");
     });
     fab.addEventListener("pointerleave", () => {
+      if (!isFabDragging) {
+        patrolHovered = false;
+        patrolLastTs = performance.now();
+      }
+    });
+
+    // Horizontal drag-and-drop (mouse & touch) so users can move AI out of the way left/right
+    fab.addEventListener("pointerdown", (e) => {
+      if (isOpen) return;
+      if (e.button !== undefined && e.button !== 0 && e.pointerType === "mouse") return;
+      isFabDragging = true;
+      fabDragMoved = false;
+      fabDragStartX = e.clientX;
+      fabDragStartRight = patrolCurrentRight;
+      patrolHovered = true;
+      fab.classList.remove("is-walking");
+      clearIdleGestures();
+      if (fab.setPointerCapture) {
+        try {
+          fab.setPointerCapture(e.pointerId);
+        } catch {
+          // ignore
+        }
+      }
+    });
+
+    fab.addEventListener("pointermove", (e) => {
+      if (!isFabDragging || isOpen) return;
+      const dx = e.clientX - fabDragStartX;
+      if (!fabDragMoved && Math.abs(dx) > 6) {
+        fabDragMoved = true;
+        fab.classList.add("is-fab-dragging");
+      }
+      if (!fabDragMoved) return;
+      // Dragging left (dx < 0) increases right-offset; dragging right (dx > 0) decreases right-offset
+      const nextRight = clampFabRight(fabDragStartRight - dx);
+      if (Math.abs(nextRight - patrolCurrentRight) > 0.5) {
+        fab.classList.toggle("facing-right", nextRight < patrolCurrentRight);
+      }
+      patrolCurrentRight = nextRight;
+      fab.style.right = `${Math.round(patrolCurrentRight)}px`;
+    });
+
+    function finishFabDrag(e) {
+      if (!isFabDragging) return;
+      isFabDragging = false;
+      fab.classList.remove("is-fab-dragging");
+      if (fab.releasePointerCapture && e && typeof e.pointerId === "number") {
+        try {
+          fab.releasePointerCapture(e.pointerId);
+        } catch {
+          // ignore
+        }
+      }
+      if (fabDragMoved) {
+        suppressNextFabClick = true;
+        setTimeout(() => {
+          suppressNextFabClick = false;
+        }, 280);
+        reanchorPatrolZoneAround(patrolCurrentRight);
+        patrolPhase = "idle";
+        patrolPhaseUntil = performance.now() + 2000 + Math.random() * 1400;
+        triggerCuteGesture();
+      }
       patrolHovered = false;
       patrolLastTs = performance.now();
-    });
+    }
+
+    fab.addEventListener("pointerup", finishFabDrag);
+    fab.addEventListener("pointercancel", finishFabDrag);
 
     function stepPatrol(now) {
       const dt = Math.min(0.08, Math.max(0, (now - patrolLastTs) / 1000));
       patrolLastTs = now;
 
-      if (!isOpen && !patrolHovered) {
-        const maxOff = patrolMaxOffset();
-        if (patrolOffset > maxOff) patrolOffset = maxOff;
+      if (!isOpen && !patrolHovered && !isFabDragging && aiEnabled && !fab.hidden) {
+        patrolZoneMin = clampFabRight(patrolZoneMin);
+        patrolZoneMax = clampFabRight(patrolZoneMax);
+        if (patrolZoneMax - patrolZoneMin < 20) {
+          reanchorPatrolZoneAround(patrolCurrentRight);
+        }
+        patrolCurrentRight = Math.min(Math.max(patrolZoneMin, patrolCurrentRight), patrolZoneMax);
 
         if (patrolPhase === "walk") {
-          const diff = patrolTarget - patrolOffset;
-          const speed = window.innerWidth <= 520 ? 18 : 25; // slow & easy to click
+          const diff = patrolTargetRight - patrolCurrentRight;
+          const speed = window.innerWidth <= 520 ? 18 : 25;
           if (Math.abs(diff) <= 1.2) {
-            patrolOffset = patrolTarget;
-            fab.style.right = `${patrolBaseRight() + patrolOffset}px`;
+            patrolCurrentRight = patrolTargetRight;
+            fab.style.right = `${Math.round(patrolCurrentRight)}px`;
             fab.classList.remove("is-walking");
             patrolPhase = "idle";
             patrolPhaseUntil = now + 2400 + Math.random() * 1900;
             triggerCuteGesture();
           } else {
             const dir = diff > 0 ? 1 : -1;
-            // Moving LEFT increases right-offset (dir > 0) -> face left (remove facing-right)
-            // Moving RIGHT decreases right-offset (dir < 0) -> face right (add facing-right)
+            // Increasing right moves LEFT (face left); decreasing right moves RIGHT (face right)
             fab.classList.toggle("facing-right", dir < 0);
             fab.classList.add("is-walking");
             clearIdleGestures();
-            patrolOffset += dir * Math.min(Math.abs(diff), speed * dt);
-            fab.style.right = `${patrolBaseRight() + patrolOffset}px`;
+            patrolCurrentRight += dir * Math.min(Math.abs(diff), speed * dt);
+            fab.style.right = `${Math.round(patrolCurrentRight)}px`;
           }
         } else if (now >= patrolPhaseUntil) {
           clearIdleGestures();
-          // Pick a new spot at least 26px away so the walk looks natural
-          let nextTarget = Math.random() * maxOff;
-          if (Math.abs(nextTarget - patrolOffset) < 26) {
-            nextTarget = patrolOffset > maxOff / 2 ? Math.random() * (maxOff * 0.35) : maxOff * (0.65 + Math.random() * 0.35);
+          const span = Math.max(24, patrolZoneMax - patrolZoneMin);
+          let nextTarget = patrolZoneMin + Math.random() * span;
+          if (Math.abs(nextTarget - patrolCurrentRight) < Math.min(26, span * 0.45)) {
+            const mid = (patrolZoneMin + patrolZoneMax) / 2;
+            nextTarget =
+              patrolCurrentRight > mid
+                ? patrolZoneMin + Math.random() * (span * 0.35)
+                : patrolZoneMin + span * (0.65 + Math.random() * 0.35);
           }
-          patrolTarget = Math.round(nextTarget);
+          patrolTargetRight = Math.round(clampFabRight(nextTarget));
           patrolPhase = "walk";
         }
       }
@@ -1296,7 +1427,10 @@
       }
     }
 
-    fab.addEventListener("click", () => togglePanel());
+    fab.addEventListener("click", () => {
+      if (suppressNextFabClick) return;
+      togglePanel();
+    });
     closeBtn.addEventListener("click", () => togglePanel(false));
     resetBtn.addEventListener("click", () => {
       sessionStorage.removeItem(STORAGE_KEY);

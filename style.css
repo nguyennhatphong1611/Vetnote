@@ -1417,6 +1417,73 @@ h1, h2, h3, p {
   flex-shrink: 0;
 }
 
+/* Bottom safe scroll clearance so mobile buttons are never covered by Pòn Pon AI */
+#app-shell main {
+  padding-bottom: 112px;
+}
+
+.profile-ai-toggle-section {
+  margin-top: 20px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+}
+
+.ai-toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.ai-toggle-row h3 {
+  font-size: 15.5px;
+  margin-bottom: 4px;
+}
+
+.vn-switch {
+  position: relative;
+  display: inline-block;
+  width: 46px;
+  height: 26px;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.vn-switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.vn-switch-slider {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: var(--border-strong);
+  transition: background 0.2s ease;
+}
+
+.vn-switch-slider::before {
+  content: "";
+  position: absolute;
+  left: 3px;
+  top: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #FFFFFF;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+  transition: transform 0.2s ease;
+}
+
+.vn-switch input:checked + .vn-switch-slider {
+  background: var(--accent);
+}
+
+.vn-switch input:checked + .vn-switch-slider::before {
+  transform: translateX(20px);
+}
+
 :root[data-theme="red"] {
   --bg-white: #FFF5F5;
   --bg-beige: #FEE2E2;
@@ -1523,24 +1590,29 @@ h1, h2, h3, p {
 }
 
 :root[data-theme="gray"] {
-  --bg-white: #F1F2F5;
-  --bg-beige: #E4E6EB;
-  --bg-beige-deep: #D8DCE3;
-  --cover-warm: #B6BCC8;
-  --cover-sand: #D5D9E2;
-  --border: #C2C7D1;
-  --border-strong: #8D95A5;
-  --ink: #1C1F26;
-  --ink-hover: #2C303A;
-  --ink-muted: #4B5260;
-  --accent: #23262D;
-  --accent-hover: #17191E;
-  --accent-soft: #CFD4DE;
+  color-scheme: dark;
+  --bg-white: #181A20;
+  --bg-beige: #21242D;
+  --bg-beige-deep: #2B2F3B;
+  --cover-warm: #272B36;
+  --cover-sand: #313644;
+  --border: #333846;
+  --border-strong: #4A5164;
+  --ink: #F3F4F6;
+  --ink-hover: #FFFFFF;
+  --ink-muted: #A3AAB8;
+  --accent: #E2E6EF;
+  --accent-hover: #FFFFFF;
+  --accent-soft: #313644;
+  --success: #4ADE80;
+  --success-bg: #142B1E;
+  --danger: #F87171;
+  --danger-bg: #321818;
 }
 
 :root[data-theme="gray"] body {
-  background-color: #F1F2F5;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='%2323262D' stroke-opacity='0.085' stroke-width='1.15' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M0 24 H28 L40 36 H68'/%3E%3Cpath d='M84 0 V22 L96 34 H120'/%3E%3Cpath d='M16 120 V92 L30 78 H54 V62'/%3E%3Cpath d='M120 88 H90 L76 74 V50'/%3E%3Ccircle cx='68' cy='36' r='2.4' fill='%2323262D' fill-opacity='0.1'/%3E%3Ccircle cx='54' cy='62' r='2.4' fill='%2323262D' fill-opacity='0.1'/%3E%3Ccircle cx='76' cy='50' r='2.4' fill='%2323262D' fill-opacity='0.1'/%3E%3Ccircle cx='28' cy='24' r='1.8'/%3E%3Crect x='90' y='83' width='9' height='9' rx='1.5'/%3E%3C/g%3E%3C/svg%3E");
+  background-color: #181A20;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='%23CBD5E1' stroke-opacity='0.085' stroke-width='1.15' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M0 24 H28 L40 36 H68'/%3E%3Cpath d='M84 0 V22 L96 34 H120'/%3E%3Cpath d='M16 120 V92 L30 78 H54 V62'/%3E%3Cpath d='M120 88 H90 L76 74 V50'/%3E%3Ccircle cx='68' cy='36' r='2.4' fill='%23CBD5E1' fill-opacity='0.11'/%3E%3Ccircle cx='54' cy='62' r='2.4' fill='%23CBD5E1' fill-opacity='0.11'/%3E%3Ccircle cx='76' cy='50' r='2.4' fill='%23CBD5E1' fill-opacity='0.11'/%3E%3Ccircle cx='28' cy='24' r='1.8'/%3E%3Crect x='90' y='83' width='9' height='9' rx='1.5'/%3E%3C/g%3E%3C/svg%3E");
   background-size: 120px 120px;
   background-attachment: fixed;
 }
@@ -1573,22 +1645,18 @@ h1, h2, h3, p {
 :root[data-theme="yellow"] .btn-dark,
 :root[data-theme="green"] .btn-dark,
 :root[data-theme="blue"] .btn-dark,
-:root[data-theme="gray"] .btn-dark,
 :root[data-theme="red"] .filter-btn.active,
 :root[data-theme="yellow"] .filter-btn.active,
 :root[data-theme="green"] .filter-btn.active,
 :root[data-theme="blue"] .filter-btn.active,
-:root[data-theme="gray"] .filter-btn.active,
 :root[data-theme="red"] .booking-spotlight,
 :root[data-theme="yellow"] .booking-spotlight,
 :root[data-theme="green"] .booking-spotlight,
 :root[data-theme="blue"] .booking-spotlight,
-:root[data-theme="gray"] .booking-spotlight,
 :root[data-theme="red"] .site-footer,
 :root[data-theme="yellow"] .site-footer,
 :root[data-theme="green"] .site-footer,
-:root[data-theme="blue"] .site-footer,
-:root[data-theme="gray"] .site-footer {
+:root[data-theme="blue"] .site-footer {
   background: var(--accent);
   border-color: var(--accent);
   color: #FFFFFF;
@@ -1605,8 +1673,7 @@ h1, h2, h3, p {
 
 :root[data-theme="red"] .btn-dark:hover,
 :root[data-theme="green"] .btn-dark:hover,
-:root[data-theme="blue"] .btn-dark:hover,
-:root[data-theme="gray"] .btn-dark:hover {
+:root[data-theme="blue"] .btn-dark:hover {
   background: var(--accent-hover);
   border-color: var(--accent-hover);
 }
@@ -1662,36 +1729,36 @@ h1, h2, h3, p {
 /* ================= BLACK (DARK) THEME + HIGH-CONTRAST FIX ================= */
 :root[data-theme="black"] {
   color-scheme: dark;
-  --bg-white: #121215;
-  --bg-beige: #1B1B20;
-  --bg-beige-deep: #24242B;
-  --cover-warm: #23232A;
-  --cover-sand: #2A2A32;
-  --border: #2E2E36;
-  --border-strong: #43434E;
-  --ink: #F4F4F6;
+  --bg-white: #181A20;
+  --bg-beige: #21242D;
+  --bg-beige-deep: #2B2F3B;
+  --cover-warm: #272B36;
+  --cover-sand: #313644;
+  --border: #333846;
+  --border-strong: #4A5164;
+  --ink: #F3F4F6;
   --ink-hover: #FFFFFF;
-  --ink-muted: #A1A1AE;
-  --accent: #E4E4E7;
+  --ink-muted: #A3AAB8;
+  --accent: #E2E6EF;
   --accent-hover: #FFFFFF;
-  --accent-soft: #2A2A33;
+  --accent-soft: #313644;
   --success: #4ADE80;
   --success-bg: #142B1E;
   --danger: #F87171;
   --danger-bg: #321818;
 }
 
-/* Normal state in dark theme: white text on dark buttons/tabs */
+/* Normal state in dark theme: white text on layered charcoal surfaces */
+:root[data-theme="gray"] .theme-swatch,
 :root[data-theme="black"] .theme-swatch {
-  background: #1B1B20;
-  color: #F4F4F6;
-  border-color: #43434E;
+  background: #21242D;
+  color: #F3F4F6;
+  border-color: #4A5164;
 }
 
 :root[data-theme="red"] .mode-option:has(input:checked),
 :root[data-theme="green"] .mode-option:has(input:checked),
-:root[data-theme="blue"] .mode-option:has(input:checked),
-:root[data-theme="gray"] .mode-option:has(input:checked) {
+:root[data-theme="blue"] .mode-option:has(input:checked) {
   background: var(--accent);
   border-color: var(--accent);
   color: #FFFFFF;
@@ -1703,7 +1770,25 @@ h1, h2, h3, p {
   color: #FFFFFF;
 }
 
-/* Hover / pressed / active light bar in dark theme: crisp BLACK text */
+/* Hover / pressed / active light controls in dark theme: crisp DARK text */
+:root[data-theme="gray"] .theme-swatch:hover,
+:root[data-theme="gray"] .theme-swatch:active,
+:root[data-theme="gray"] .theme-swatch.active,
+:root[data-theme="gray"] .mode-option:has(input:checked),
+:root[data-theme="gray"] .mode-option:has(input:checked):hover,
+:root[data-theme="gray"] .btn-dark,
+:root[data-theme="gray"] .btn-dark:hover,
+:root[data-theme="gray"] .btn-dark:active,
+:root[data-theme="gray"] .btn-accent,
+:root[data-theme="gray"] .btn-accent:hover,
+:root[data-theme="gray"] .filter-btn.active,
+:root[data-theme="gray"] .filter-btn:hover,
+:root[data-theme="gray"] .toast,
+:root[data-theme="gray"] .btn-light,
+:root[data-theme="gray"] .btn-light:hover,
+:root[data-theme="gray"] .btn-outline:hover,
+:root[data-theme="gray"] .cmt-action:hover,
+:root[data-theme="gray"] .cmt-avatar.is-inst,
 :root[data-theme="black"] .theme-swatch:hover,
 :root[data-theme="black"] .theme-swatch:active,
 :root[data-theme="black"] .theme-swatch.active,
@@ -1722,54 +1807,74 @@ h1, h2, h3, p {
 :root[data-theme="black"] .btn-outline:hover,
 :root[data-theme="black"] .cmt-action:hover,
 :root[data-theme="black"] .cmt-avatar.is-inst {
-  background: #F4F4F6;
-  border-color: #F4F4F6;
-  color: #121215;
+  background: #E2E6EF;
+  border-color: #E2E6EF;
+  color: #14161B;
 }
 
+:root[data-theme="gray"] .btn-dark:hover,
+:root[data-theme="gray"] .btn-light:hover,
 :root[data-theme="black"] .btn-dark:hover,
 :root[data-theme="black"] .btn-light:hover {
   background: #FFFFFF;
   border-color: #FFFFFF;
-  color: #121215;
+  color: #14161B;
 }
 
-:root[data-theme="black"] .booking-spotlight {
-  background: #23232A;
-  border: 1px solid #3A3A44;
-  color: #F4F4F6;
+:root[data-theme="gray"] .booking-spotlight,
+:root[data-theme="gray"] .site-footer,
+:root[data-theme="black"] .booking-spotlight,
+:root[data-theme="black"] .site-footer {
+  background: #232732;
+  border-color: #3A4050;
+  color: #F3F4F6;
 }
 
+:root[data-theme="gray"] .vn-ai-send,
+:root[data-theme="gray"] .vn-ai-header,
 :root[data-theme="black"] .vn-ai-send,
 :root[data-theme="black"] .vn-ai-header {
-  background: #F4F4F6;
-  color: #121215;
+  background: #E2E6EF;
+  color: #14161B;
 }
 
+:root[data-theme="gray"] .vn-ai-header-status,
+:root[data-theme="gray"] .vn-ai-icon-btn,
 :root[data-theme="black"] .vn-ai-header-status,
 :root[data-theme="black"] .vn-ai-icon-btn {
-  color: #121215;
+  color: #14161B;
 }
 
+:root[data-theme="gray"] .vn-ai-icon-btn,
 :root[data-theme="black"] .vn-ai-icon-btn {
-  background: rgba(18, 18, 21, 0.1);
+  background: rgba(20, 22, 27, 0.1);
 }
 
+:root[data-theme="gray"] .vn-ai-msg-user,
 :root[data-theme="black"] .vn-ai-msg-user {
-  background: #E4E4E7;
-  color: #121215;
+  background: #E2E6EF;
+  color: #14161B;
 }
 
+:root[data-theme="gray"] .vn-ai-fab-label,
 :root[data-theme="black"] .vn-ai-fab-label {
-  background: #F4F4F6;
-  color: #121215;
+  background: #E2E6EF;
+  color: #14161B;
 }
 
+:root[data-theme="gray"] input,
+:root[data-theme="gray"] select,
+:root[data-theme="gray"] textarea,
 :root[data-theme="black"] input,
 :root[data-theme="black"] select,
 :root[data-theme="black"] textarea {
-  background: #1B1B20;
-  color: #F4F4F6;
+  background: #21242D;
+  color: #F3F4F6;
+}
+
+:root[data-theme="gray"] .vn-switch input:checked + .vn-switch-slider::before,
+:root[data-theme="black"] .vn-switch input:checked + .vn-switch-slider::before {
+  background: #14161B;
 }
 
 .guest-auth-actions {

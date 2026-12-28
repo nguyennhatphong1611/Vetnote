@@ -2086,6 +2086,8 @@
     renderAvatarEl(document.getElementById("profile-avatar-preview"), u);
     const removeBtn = document.getElementById("profile-avatar-remove");
     if (removeBtn) removeBtn.hidden = !u.avatar;
+    const aiToggle = document.getElementById("profile-ai-toggle");
+    if (aiToggle) aiToggle.checked = localStorage.getItem("vetnote_ai_enabled_v1") !== "false";
     applyTheme(u.theme || localStorage.getItem("vetnote_theme_v1") || "default");
   }
 
@@ -2095,6 +2097,23 @@
     const infoForm = document.getElementById("profile-info-form");
     const passForm = document.getElementById("change-password-form");
     const passErr = document.getElementById("change-pass-error");
+    const aiToggle = document.getElementById("profile-ai-toggle");
+
+    if (aiToggle) {
+      aiToggle.checked = localStorage.getItem("vetnote_ai_enabled_v1") !== "false";
+      aiToggle.addEventListener("change", () => {
+        const enabled = Boolean(aiToggle.checked);
+        try {
+          localStorage.setItem("vetnote_ai_enabled_v1", enabled ? "true" : "false");
+        } catch {
+          // ignore
+        }
+        if (typeof window.setVetNoteAiEnabled === "function") {
+          window.setVetNoteAiEnabled(enabled);
+        }
+        showToast(enabled ? "Đã bật trợ lý Pòn Pon AI" : "Đã ẩn trợ lý Pòn Pon AI");
+      });
+    }
 
     document.querySelectorAll("#theme-picker [data-theme-choice]").forEach((btn) => {
       btn.addEventListener("click", () => {
