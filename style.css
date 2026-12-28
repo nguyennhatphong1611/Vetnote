@@ -1323,6 +1323,51 @@ h1, h2, h3, p {
   gap: 12px;
 }
 
+.dob-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.dob-input-wrap input[type="text"] {
+  width: 100%;
+  padding-right: 42px;
+}
+
+.dob-cal-btn {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink-muted);
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.dob-cal-btn:hover {
+  background: var(--bg-beige);
+  color: var(--ink);
+}
+
+.dob-native-picker {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 32px;
+  height: 32px;
+  opacity: 0;
+  pointer-events: none;
+}
+
 .theme-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

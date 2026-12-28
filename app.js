@@ -2047,6 +2047,13 @@
     return s;
   }
 
+  function dobToIso(dobStr) {
+    const formatted = formatDobDisplay(dobStr);
+    const m = formatted.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+    if (!m) return "";
+    return `${m[3]}-${m[2]}-${m[1]}`;
+  }
+
   function isValidDobString(dobStr) {
     if (!dobStr) return true;
     const m = dobStr.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
@@ -2069,7 +2076,10 @@
     document.getElementById("profile-mssv").textContent = u.mssv || "—";
     document.getElementById("profile-role").textContent = u.role === "instructor" ? "Giảng viên" : "Sinh viên";
     if (populateInputs) {
-      document.getElementById("profile-dob").value = formatDobDisplay(u.dob);
+      const dobDisplay = formatDobDisplay(u.dob);
+      document.getElementById("profile-dob").value = dobDisplay;
+      const dobNative = document.getElementById("profile-dob-native");
+      if (dobNative) dobNative.value = dobToIso(dobDisplay);
       document.getElementById("profile-hometown").value = u.hometown || "";
       document.getElementById("profile-email").value = u.email || "";
     }
@@ -2128,16 +2138,48 @@
     }
 
     const dobInput = document.getElementById("profile-dob");
+    const dobCalBtn = document.getElementById("profile-dob-cal-btn");
+    const dobNative = document.getElementById("profile-dob-native");
+
     if (dobInput) {
-      dobInput.addEventListener("input", () => {
-        const digits = dobInput.value.replace(/\D/g, "").slice(0, 8);
-        let formatted = digits;
-        if (digits.length > 4) {
-          formatted = `${digits.slice(0, 2)}/${digits.slice(2, 4)}/${digits.slice(4)}`;
-        } else if (digits.length > 2) {
-          formatted = `${digits.slice(0, 2)}/${digits.slice(2)}`;
+      dobInput.addEventListener("blur", () => {
+        const raw = dobInput.value.trim();
+        if (!raw) {
+          if (dobNative) dobNative.value = "";
+          return;
         }
+        const digitsOnly = raw.replace(/\D/g, "");
+        const candidate =
+          digitsOnly.length === 8 && !raw.includes("/") && !raw.includes("-")
+            ? `${digitsOnly.slice(0, 2)}/${digitsOnly.slice(2, 4)}/${digitsOnly.slice(4)}`
+            : raw;
+        const formatted = formatDobDisplay(candidate);
         dobInput.value = formatted;
+        if (dobNative) dobNative.value = dobToIso(formatted);
+      });
+    }
+
+    if (dobCalBtn && dobNative) {
+      dobCalBtn.addEventListener("click", () => {
+        if (dobInput && dobInput.value.trim()) {
+          dobNative.value = dobToIso(dobInput.value.trim());
+        }
+        if (typeof dobNative.showPicker === "function") {
+          try {
+            dobNative.showPicker();
+            return;
+          } catch {
+            // fallback below
+          }
+        }
+        dobNative.focus();
+        dobNative.click();
+      });
+
+      dobNative.addEventListener("change", () => {
+        if (dobNative.value && dobInput) {
+          dobInput.value = formatDobDisplay(dobNative.value);
+        }
       });
     }
 
@@ -2149,12 +2191,18 @@
           return;
         }
         const rawDob = document.getElementById("profile-dob").value.trim();
-        const dob = formatDobDisplay(rawDob);
+        const digitsOnly = rawDob.replace(/\D/g, "");
+        const candidate =
+          digitsOnly.length === 8 && !rawDob.includes("/") && !rawDob.includes("-")
+            ? `${digitsOnly.slice(0, 2)}/${digitsOnly.slice(2, 4)}/${digitsOnly.slice(4)}`
+            : rawDob;
+        const dob = formatDobDisplay(candidate);
         if (dob && !isValidDobString(dob)) {
-          showToast("Ngày sinh chưa hợp lệ — hãy nhập theo dạng DD/MM/YYYY (ví dụ: 16/11/2006)");
+          showToast("Ngày sinh chưa hợp lệ — hãy nhập theo dạng dd/mm/yyyy (ví dụ: 16/11/2006)");
           return;
         }
         if (dobInput) dobInput.value = dob;
+        if (dobNative) dobNative.value = dobToIso(dob);
         const hometown = document.getElementById("profile-hometown").value.trim();
         const email = document.getElementById("profile-email").value.trim();
         persistCurrentUserProfile({ dob, hometown, email }, "Đã lưu hồ sơ cá nhân");

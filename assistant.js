@@ -944,6 +944,29 @@
       });
     }
 
+    // Hide AI mascot & chat panel while on Login / Register screen
+    const authViewEl = document.getElementById("auth-view");
+    function syncAuthVisibility() {
+      const onAuthScreen = Boolean(authViewEl && !authViewEl.hidden);
+      fab.hidden = onAuthScreen;
+      if (onAuthScreen) {
+        if (isOpen && typeof togglePanel === "function") {
+          togglePanel(false);
+        }
+        panel.hidden = true;
+      } else {
+        panel.hidden = false;
+      }
+    }
+    syncAuthVisibility();
+    if (authViewEl && typeof MutationObserver === "function") {
+      const authObserver = new MutationObserver(syncAuthVisibility);
+      authObserver.observe(authViewEl, {
+        attributes: true,
+        attributeFilter: ["hidden"]
+      });
+    }
+
     const POS_STORAGE_KEY = "vetnote_ai_panel_left_v1";
     let customPanelLeft = null;
     try {
