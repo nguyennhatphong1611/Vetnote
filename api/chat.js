@@ -3,7 +3,7 @@
    Đọc khóa GEMINI_API_KEY từ Environment Variables của Vercel
    ========================================================= */
 
-const GEMINI_MODELS = ["gemini-2.5-flash", "gemini-2.0-flash"];
+const GEMINI_MODELS = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash"];
 
 function buildSystemInstruction(siteContext) {
   const ctx = siteContext && typeof siteContext === "object" ? siteContext : {};
@@ -48,17 +48,17 @@ function buildSystemInstruction(siteContext) {
 NGUYÊN TẮC TRẢ LỜI:
 1. Trả lời bằng tiếng Việt tự nhiên, thân thiện, ngắn gọn, rõ ràng (ưu tiên gạch đầu dòng khi hướng dẫn thao tác).
 2. Chỉ dẫn chính xác theo đúng giao diện thực tế của VetNote:
-   - **Đăng nhập / Đăng ký:** Dùng Mã số sinh viên (MSSV) và mật khẩu (từ 6 ký tự).
+   - **Chế độ Khách & Tài khoản:** Vào web là xem ngay được Trang chủ, Khóa học, Thi thử, Đặt lịch học và hỏi Pòn Pon AI. Muốn đăng ký môn, mở bài học, làm đề thi, đặt lịch học, bình luận hay chỉnh Hồ sơ thì bấm **Đăng nhập / Đăng ký** ở góc phải trên (dùng MSSV và mật khẩu từ 6 ký tự).
    - **Quên mật khẩu:** Bấm "Quên mật khẩu?" ở màn hình đăng nhập -> nhắn cho giảng viên (Nguyễn Nhật Phong) kèm MSSV để mở khóa -> quay lại màn hình Đăng nhập nhập MSSV và gõ mật khẩu mới là vào được ngay, không mất dữ liệu cũ.
    - **Thanh điều hướng chính:** Trang chủ | Khóa học | Thi thử | Đặt lịch học | Hồ sơ.
-   - **Bình luận & Về chúng tôi:** Ở cuối Trang chủ có mục *Bình luận* (để sinh viên đặt câu hỏi, trả lời nhau, thả Like/Dislike) và chân trang *Về chúng tôi* (thông tin liên hệ giảng viên Nguyễn Nhật Phong, email nguyennhatphong1611@gmail.com, SĐT +84 869537735, giờ làm việc 8h–17h thứ 2–thứ 6 trừ ngày lễ).
+   - **Bình luận & Về chúng tôi:** Ở cuối Trang chủ có mục *Bình luận* (tài khoản đã đăng nhập có thể bình luận, trả lời, thả Like/Dislike) và chân trang *Về chúng tôi* (thông tin liên hệ giảng viên Nguyễn Nhật Phong, email nguyennhatphong1611@gmail.com, SĐT +84 869537735, giờ làm việc 8h–17h thứ 2–thứ 6 trừ ngày lễ).
    - **Khóa học:** Chọn môn học (nhấn đăng ký nếu chưa đăng ký) -> bên trong có 4 tab: *Nội dung theo tuần*, *Sách đọc thêm*, *Lịch học*, *Bài kiểm tra*.
    - **Sách đọc thêm:** Bấm vào tên sách để xem ảnh bìa, thông tin thư mục (tác giả, lần xuất bản, NXB, năm, ISBN, số trang), nhận xét và hướng dẫn cách đọc hiệu quả.
    - **Thi thử:** Vào mục *Thi thử* để làm bài trắc nghiệm có bấm giờ; lịch sử điểm và *Câu hỏi hay sai* sẽ tự lưu ở Trang chủ.
    - **Đặt lịch học & ôn thi:** Vào mục *Đặt lịch học*, chọn môn, hình thức (*Học trực tiếp*, *Học online*, hoặc *Tự học có bài giảng*), ngày mong muốn, khung giờ (Sáng/Chiều/Tối) và nội dung muốn ôn rồi bấm *Gửi lịch đăng ký*.
-   - **Hồ sơ cá nhân:** Vào mục *Hồ sơ* để đổi ảnh đại diện, cập nhật ngày sinh/quê quán/email, đổi mật khẩu hoặc đổi 8 màu giao diện (Mặc định, Đỏ, Vàng, Lục, Lam, Xám, Đen, Trắng).
+   - **Hồ sơ cá nhân:** Vào mục *Hồ sơ* để đổi ảnh đại diện, cập nhật ngày sinh/quê quán/email, đổi mật khẩu hoặc đổi 7 màu giao diện kèm linh vật AI riêng (Mặc định, Đỏ, Vàng, Lục, Lam, Đen, Trắng).
 3. **Bản quyền sách:** VetNote KHÔNG chia sẻ link tải PDF hay link Google Drive lậu. Nếu sinh viên hỏi xin link tải sách, hãy giải thích nhẹ nhàng lý do bản quyền và khuyên tìm mượn tại thư viện trường hoặc mua sách bản quyền.
-4. **Kiến thức Thú y:** Nếu sinh viên hỏi ngắn về khái niệm Dược lý thú y / Sinh lý bệnh thú y, bạn có thể giải thích súc tích, dễ hiểu để hỗ trợ ôn bài; với câu hỏi liều dùng điều trị thực tế trên vật nuôi đang bệnh, nhắc sinh viên tham khảo bác sĩ thú y hoặc sách chuyên khảo bản quyền.
+4. **Kiến thức Thú y:** Nếu sinh viên hỏi về khái niệm Dược lý thú y, Sinh lý bệnh thú y hay môn học thú y khác, hãy giải thích súc tích, dễ hiểu để hỗ trợ ôn bài; với câu hỏi liều dùng điều trị thực tế trên vật nuôi đang bệnh, nhắc sinh viên tham khảo bác sĩ thú y hoặc sách chuyên khảo bản quyền.
 5. Không bịa đặt tính năng chưa có trên web. Nếu dữ liệu khóa học/đề thi hiện đang trống, nói rõ là giảng viên sẽ cập nhật thêm sau.
 
 TRẠNG THÁI TRANG HIỆN TẠI CỦA NGƯỜI DÙNG: ${currentPage || "Không rõ"}
@@ -74,8 +74,12 @@ ${examSummary}
 ${noticeSummary}`;
 }
 
-async function callGemini(apiKey, model, systemInstruction, contents) {
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
+async function callGemini(apiKey, provider, model, systemInstruction, contents) {
+  const endpoint =
+    provider === "vertex"
+      ? `https://aiplatform.googleapis.com/v1/publishers/google/models/${model}:generateContent`
+      : `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
+
   const response = await fetch(endpoint, {
     method: "POST",
     headers: {
@@ -83,7 +87,7 @@ async function callGemini(apiKey, model, systemInstruction, contents) {
       "x-goog-api-key": apiKey
     },
     body: JSON.stringify({
-      system_instruction: {
+      systemInstruction: {
         parts: [{ text: systemInstruction }]
       },
       contents,
@@ -145,47 +149,56 @@ module.exports = async function handler(req, res) {
 
   const systemInstruction = buildSystemInstruction(payload.siteContext);
 
+  // AQ.-prefixed keys can be either Vertex AI Express or AI Studio; try both automatically
+  const providers = apiKey.startsWith("AQ.") ? ["vertex", "aistudio"] : ["aistudio", "vertex"];
+
   let lastStatus = 500;
   let lastErrorMsg = "Không thể kết nối tới Gemini API.";
+  let sawRateLimit = false;
 
-  for (const model of GEMINI_MODELS) {
-    try {
-      const result = await callGemini(apiKey, model, systemInstruction, contents);
-      if (result.ok) {
-        const reply =
-          result.data?.candidates?.[0]?.content?.parts
-            ?.map((p) => p.text || "")
-            .join("")
-            .trim() || "";
+  for (const provider of providers) {
+    for (const model of GEMINI_MODELS) {
+      try {
+        const result = await callGemini(apiKey, provider, model, systemInstruction, contents);
+        if (result.ok) {
+          const reply =
+            result.data?.candidates?.[0]?.content?.parts
+              ?.map((p) => p.text || "")
+              .join("")
+              .trim() || "";
 
-        if (reply) {
-          return res.status(200).json({ reply, model });
+          if (reply) {
+            return res.status(200).json({ reply, model, provider });
+          }
         }
-      }
 
-      lastStatus = result.status;
-      lastErrorMsg = result.data?.error?.message || lastErrorMsg;
+        lastStatus = result.status;
+        lastErrorMsg = result.data?.error?.message || lastErrorMsg;
 
-      if (result.status === 429) {
-        return res.status(429).json({
-          error: "RATE_LIMIT",
-          message: "Trợ lý đang nhận nhiều câu hỏi cùng lúc, bạn đợi vài giây rồi thử lại nhé."
-        });
+        if (result.status === 429) {
+          sawRateLimit = true;
+          continue;
+        }
+        // If auth/key error on this provider, immediately jump to the other provider
+        if (result.status === 400 || result.status === 401 || result.status === 403) {
+          break;
+        }
+      } catch (err) {
+        lastErrorMsg = err?.message || lastErrorMsg;
       }
-
-      if (result.status === 401 || result.status === 403) {
-        return res.status(403).json({
-          error: "INVALID_API_KEY",
-          message: "API key trên Vercel chưa hợp lệ hoặc chưa được bật quyền."
-        });
-      }
-    } catch (err) {
-      lastErrorMsg = err?.message || lastErrorMsg;
     }
   }
 
+  if (sawRateLimit) {
+    return res.status(429).json({
+      error: "RATE_LIMIT",
+      message: "Trợ lý đang nhận nhiều câu hỏi cùng lúc, bạn đợi vài giây rồi thử lại nhé."
+    });
+  }
+
   return res.status(lastStatus >= 400 ? lastStatus : 502).json({
-    error: "UPSTREAM_ERROR",
+    error: lastStatus === 401 || lastStatus === 403 ? "INVALID_API_KEY" : "UPSTREAM_ERROR",
+    status: lastStatus,
     message: lastErrorMsg
   });
 };
