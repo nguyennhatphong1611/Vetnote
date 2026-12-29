@@ -23,7 +23,14 @@ window.VETNOTE_COURSES = [
     code: "DLTY",
     title: "Dược lý thú y",
     image: "images/course-pharmacology.png",
-    weeks: [],
+    weeks: [
+      {
+        week: "Tuần 1",
+        title: "Dược lý đại cương",
+        interactiveMapId: "dlty-tuan-1",
+        lessons: []
+      }
+    ],
     schedule: [],
     books: [
       {

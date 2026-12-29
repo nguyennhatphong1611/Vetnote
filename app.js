@@ -1170,8 +1170,11 @@
         weeksPanel.innerHTML = `<div class="empty-quiet">Nội dung bài giảng theo tuần sẽ được giảng viên cập nhật sớm.</div>`;
       } else {
         weeksPanel.innerHTML = course.weeks
-          .map(
-            (w) => `
+          .map((w) => {
+            if (w.interactiveMapId) {
+              return `<div class="vn-map-host" data-map-id="${escapeHtml(w.interactiveMapId)}"></div>`;
+            }
+            return `
           <div class="week-block">
             <div class="week-title">${escapeHtml(w.week)} · ${escapeHtml(w.title)}</div>
             <ul class="lesson-list">
@@ -1185,9 +1188,15 @@
                 )
                 .join("")}
             </ul>
-          </div>`
-          )
+          </div>`;
+          })
           .join("");
+
+        if (window.VetNoteLessonMap) {
+          weeksPanel.querySelectorAll(".vn-map-host").forEach((el) => {
+            window.VetNoteLessonMap.mount(el, el.getAttribute("data-map-id"));
+          });
+        }
       }
     }
 
