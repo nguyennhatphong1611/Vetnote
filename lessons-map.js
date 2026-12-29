@@ -1394,11 +1394,15 @@
             saveState();
           }
           updateProgressUI();
-          activeRun.step = 4;
-          if (activeLessonController === controller) {
-            activeLessonController = null;
+          const prog = getBranchProgress(branch);
+          isMapExpanded = true;
+          applyExpandState();
+          forceBackToMap();
+          if (prog.isComplete) {
+            showToast(`Hoàn thành nhánh ${branch.num} (${prog.total}/${prog.total}) — Nhánh đã sáng trọn vòng!`);
+          } else {
+            showToast(`Đã hoàn thành ${prog.done}/${prog.total} bài của nhánh "${branch.shortTitle}"!`);
           }
-          renderLessonStep();
         });
         return;
       }
