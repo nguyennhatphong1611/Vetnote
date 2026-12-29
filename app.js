@@ -826,7 +826,8 @@
   });
 
   setInterval(() => {
-    if (document.visibilityState === "visible" && state.currentUser && state.currentPage !== "exam-runner") {
+    const inLesson = window.VetNoteLessonMap && window.VetNoteLessonMap.isLessonActive();
+    if (document.visibilityState === "visible" && state.currentUser && state.currentPage !== "exam-runner" && !inLesson) {
       syncUserStateFromSheets(state.currentUser, false);
     }
   }, 12000);
@@ -856,11 +857,20 @@
 
     document.querySelectorAll("[data-course-tab]").forEach((tab) => {
       tab.addEventListener("click", () => {
-        state.activeCourseTab = tab.dataset.courseTab;
-        document.querySelectorAll("[data-course-tab]").forEach((t) => {
-          t.classList.toggle("active", t.dataset.courseTab === state.activeCourseTab);
-        });
-        renderCourseDetailTabs();
+        const nextTab = tab.dataset.courseTab;
+        if (nextTab === state.activeCourseTab) return;
+        const switchTab = () => {
+          state.activeCourseTab = nextTab;
+          document.querySelectorAll("[data-course-tab]").forEach((t) => {
+            t.classList.toggle("active", t.dataset.courseTab === state.activeCourseTab);
+          });
+          renderCourseDetailTabs();
+        };
+        if (window.VetNoteLessonMap && window.VetNoteLessonMap.isLessonActive()) {
+          window.VetNoteLessonMap.requestExit(switchTab);
+        } else {
+          switchTab();
+        }
       });
     });
 
@@ -876,6 +886,10 @@
   }
 
   function navigateTo(page) {
+    if (page !== state.currentPage && window.VetNoteLessonMap && window.VetNoteLessonMap.isLessonActive()) {
+      window.VetNoteLessonMap.requestExit(() => navigateTo(page));
+      return;
+    }
     const guestAllowed =
       page === "home" ||
       page === "courses" ||
@@ -922,7 +936,7 @@
         renderCoursesPage();
         break;
       case "course-detail":
-        renderCourseDetail();
+        renderCourseDetail(fromBackgroundSync);
         break;
       case "exams":
         renderExamsPage();
@@ -1125,7 +1139,7 @@
     navigateTo("course-detail");
   }
 
-  function renderCourseDetail() {
+  function renderCourseDetail(fromBackgroundSync) {
     const course = getCourseById(state.activeCourseId);
     if (!course) {
       navigateTo("courses");
@@ -1150,10 +1164,10 @@
       unenrollBtn.addEventListener("click", () => unenrollCourse(course.id));
     }
 
-    renderCourseDetailTabs();
+    renderCourseDetailTabs(fromBackgroundSync);
   }
 
-  function renderCourseDetailTabs() {
+  function renderCourseDetailTabs(fromBackgroundSync) {
     const course = getCourseById(state.activeCourseId);
     if (!course) return;
 
@@ -1166,6 +1180,9 @@
     examsPanel.hidden = state.activeCourseTab !== "exams";
 
     if (state.activeCourseTab === "weeks") {
+      if (fromBackgroundSync && weeksPanel.querySelector('.vn-map-host[data-mounted="1"]')) {
+        return;
+      }
       if (!course.weeks || !course.weeks.length) {
         weeksPanel.innerHTML = `<div class="empty-quiet">Nội dung bài giảng theo tuần sẽ được giảng viên cập nhật sớm.</div>`;
       } else {
