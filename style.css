@@ -2256,3 +2256,584 @@ h1, h2, h3, p {
     padding-left: 12px;
   }
 }
+
+/* =========================================================
+   STUDIO PRO DESIGN SYSTEM UPGRADE (2026)
+   Crisp Hierarchy · Layered Elevation · Atmospheric Hero
+   Preserves all 8 fixed profile themes with studio-grade balance
+   ========================================================= */
+
+:root {
+  --bg-page: #FAF8F5;
+  --bg-white: #FFFFFF;
+  --bg-beige: #F4EFE8;
+  --bg-beige-deep: #EAE1D5;
+  --border: rgba(38, 29, 23, 0.09);
+  --border-strong: rgba(38, 29, 23, 0.17);
+  --ink: #221914;
+  --ink-hover: #3B2D24;
+  --ink-muted: #66584D;
+  --accent: #8C6239;
+  --accent-hover: #6E4A28;
+  --accent-soft: #F3E9DD;
+  --radius: 14px;
+  --radius-sm: 10px;
+  --radius-lg: 20px;
+  --shadow-sm: 0 2px 10px rgba(38, 29, 23, 0.045), 0 1px 2px rgba(38, 29, 23, 0.035);
+  --shadow-md: 0 10px 28px rgba(38, 29, 23, 0.075), 0 2px 6px rgba(38, 29, 23, 0.04);
+  --shadow-lg: 0 20px 46px rgba(38, 29, 23, 0.11), 0 4px 12px rgba(38, 29, 23, 0.05);
+  --shadow-accent: 0 14px 32px rgba(104, 70, 37, 0.28);
+  --hero-overlay: linear-gradient(118deg, rgba(34, 23, 16, 0.87) 0%, rgba(104, 70, 37, 0.76) 56%, rgba(34, 23, 16, 0.62) 100%);
+  --font-display: "Montserrat", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-body: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+
+/* --- Refined 8 Fixed Profile Themes (Clean White Cards + Balanced Saturation) --- */
+:root[data-theme="red"] {
+  --bg-page: #FDF8F8;
+  --bg-white: #FFFFFF;
+  --bg-beige: #FAF0F0;
+  --bg-beige-deep: #F5E1E1;
+  --border: rgba(153, 27, 27, 0.10);
+  --border-strong: rgba(153, 27, 27, 0.22);
+  --ink: #2A0E12;
+  --ink-hover: #47171E;
+  --ink-muted: #6E3D43;
+  --accent: #C81E1E;
+  --accent-hover: #9B1C1C;
+  --accent-soft: #FDE8E8;
+  --shadow-accent: 0 14px 32px rgba(200, 30, 30, 0.26);
+  --hero-overlay: linear-gradient(118deg, rgba(62, 10, 14, 0.88) 0%, rgba(155, 28, 28, 0.76) 56%, rgba(62, 10, 14, 0.64) 100%);
+}
+
+:root[data-theme="yellow"] {
+  --bg-page: #FCFBF5;
+  --bg-white: #FFFFFF;
+  --bg-beige: #F7F2E2;
+  --bg-beige-deep: #EFE5C6;
+  --border: rgba(146, 64, 14, 0.10);
+  --border-strong: rgba(146, 64, 14, 0.22);
+  --ink: #2A1F08;
+  --ink-hover: #47350E;
+  --ink-muted: #6E5827;
+  --accent: #C27803;
+  --accent-hover: #9A5B02;
+  --accent-soft: #FEF3C7;
+  --shadow-accent: 0 14px 32px rgba(194, 120, 3, 0.26);
+  --hero-overlay: linear-gradient(118deg, rgba(44, 29, 6, 0.88) 0%, rgba(146, 84, 12, 0.76) 56%, rgba(44, 29, 6, 0.64) 100%);
+}
+
+:root[data-theme="green"] {
+  --bg-page: #F6FAF7;
+  --bg-white: #FFFFFF;
+  --bg-beige: #ECF5EE;
+  --bg-beige-deep: #DCECE0;
+  --border: rgba(22, 101, 52, 0.10);
+  --border-strong: rgba(22, 101, 52, 0.22);
+  --ink: #0F291A;
+  --ink-hover: #1A422B;
+  --ink-muted: #3F634D;
+  --accent: #2E7D47;
+  --accent-hover: #1E5C33;
+  --accent-soft: #E2F3E7;
+  --shadow-accent: 0 14px 32px rgba(46, 125, 71, 0.26);
+  --hero-overlay: linear-gradient(118deg, rgba(12, 42, 24, 0.87) 0%, rgba(36, 104, 58, 0.75) 56%, rgba(12, 42, 24, 0.62) 100%);
+}
+
+:root[data-theme="blue"] {
+  --bg-page: #F5F8FC;
+  --bg-white: #FFFFFF;
+  --bg-beige: #EBF2FB;
+  --bg-beige-deep: #DCE7F7;
+  --border: rgba(30, 64, 175, 0.10);
+  --border-strong: rgba(30, 64, 175, 0.22);
+  --ink: #0F203D;
+  --ink-hover: #1A3461;
+  --ink-muted: #425B80;
+  --accent: #1D5DC7;
+  --accent-hover: #16489E;
+  --accent-soft: #E1EDFD;
+  --shadow-accent: 0 14px 32px rgba(29, 93, 199, 0.26);
+  --hero-overlay: linear-gradient(118deg, rgba(12, 33, 68, 0.88) 0%, rgba(29, 93, 199, 0.75) 56%, rgba(12, 33, 68, 0.64) 100%);
+}
+
+:root[data-theme="gray"] {
+  --bg-page: #13161C;
+  --bg-white: #1C2029;
+  --bg-beige: #232834;
+  --bg-beige-deep: #2B3140;
+  --border: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.16);
+  --shadow-sm: 0 4px 16px rgba(0, 0, 0, 0.28);
+  --shadow-md: 0 12px 34px rgba(0, 0, 0, 0.36);
+  --shadow-lg: 0 22px 54px rgba(0, 0, 0, 0.45);
+  --shadow-accent: 0 14px 32px rgba(0, 0, 0, 0.42);
+  --hero-overlay: linear-gradient(118deg, rgba(15, 18, 25, 0.90) 0%, rgba(35, 42, 56, 0.78) 56%, rgba(15, 18, 25, 0.70) 100%);
+}
+
+:root[data-theme="black"] {
+  --bg-page: #0D0F13;
+  --bg-white: #16181E;
+  --bg-beige: #1E2129;
+  --bg-beige-deep: #272B36;
+  --border: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.16);
+  --shadow-sm: 0 4px 16px rgba(0, 0, 0, 0.36);
+  --shadow-md: 0 12px 34px rgba(0, 0, 0, 0.46);
+  --shadow-lg: 0 22px 54px rgba(0, 0, 0, 0.56);
+  --shadow-accent: 0 14px 32px rgba(0, 0, 0, 0.5);
+  --hero-overlay: linear-gradient(118deg, rgba(10, 11, 14, 0.92) 0%, rgba(28, 30, 38, 0.80) 56%, rgba(10, 11, 14, 0.74) 100%);
+}
+
+:root[data-theme="white"] {
+  --bg-page: #F8FAFC;
+  --bg-white: #FFFFFF;
+  --bg-beige: #F1F5F9;
+  --bg-beige-deep: #E2E8F0;
+  --border: rgba(15, 23, 42, 0.08);
+  --border-strong: rgba(15, 23, 42, 0.16);
+  --shadow-sm: 0 2px 10px rgba(15, 23, 42, 0.045), 0 1px 2px rgba(15, 23, 42, 0.03);
+  --shadow-md: 0 10px 28px rgba(15, 23, 42, 0.075), 0 2px 6px rgba(15, 23, 42, 0.035);
+  --shadow-lg: 0 20px 46px rgba(15, 23, 42, 0.11), 0 4px 12px rgba(15, 23, 42, 0.05);
+  --shadow-accent: 0 14px 32px rgba(15, 23, 42, 0.22);
+  --hero-overlay: linear-gradient(118deg, rgba(15, 23, 42, 0.86) 0%, rgba(51, 65, 85, 0.74) 56%, rgba(15, 23, 42, 0.64) 100%);
+}
+
+/* Clean serene canvas across all themes (removes busy tiled patterns) */
+html,
+body,
+:root[data-theme="red"] body,
+:root[data-theme="yellow"] body,
+:root[data-theme="green"] body,
+:root[data-theme="blue"] body,
+:root[data-theme="gray"] body,
+:root[data-theme="black"] body,
+:root[data-theme="white"] body {
+  background-color: var(--bg-page);
+  background-image: none;
+  font-family: var(--font-body);
+  line-height: 1.64;
+}
+
+/* Sharp Architectural Typography */
+.hero-heading,
+.page-title,
+.section-head h2,
+.course-title,
+.spotlight-title,
+.comments-title,
+.aside-head h3,
+.aside-head h2 {
+  font-family: var(--font-display);
+  letter-spacing: -0.025em;
+}
+
+/* --- Frosted Sticky Topbar --- */
+.topbar {
+  background: color-mix(in srgb, var(--bg-white) 92%, transparent);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--border) !important;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.035);
+}
+
+.topbar-inner {
+  min-height: 72px;
+}
+
+.brand-name {
+  font-weight: 800;
+  font-size: 16.5px;
+  letter-spacing: 0.26em;
+}
+
+.nav-link {
+  font-weight: 600;
+  font-size: 14px;
+  letter-spacing: -0.01em;
+}
+
+.nav-link.active::after {
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+}
+
+/* --- Atmospheric Photographic Hero Banner --- */
+.hero-band,
+:root[data-theme="red"] .hero-band,
+:root[data-theme="yellow"] .hero-band,
+:root[data-theme="green"] .hero-band,
+:root[data-theme="blue"] .hero-band,
+:root[data-theme="gray"] .hero-band,
+:root[data-theme="black"] .hero-band,
+:root[data-theme="white"] .hero-band {
+  position: relative;
+  background-color: #1F1712;
+  background-image: var(--hero-overlay), url("images/hero-vetnote.jpg");
+  background-size: cover;
+  background-position: center 42%;
+  border-bottom: none;
+  padding: 68px 0 98px;
+  color: #FFFFFF;
+}
+
+.hero-inner {
+  align-items: center;
+  gap: 32px;
+}
+
+.hero-left {
+  max-width: 620px;
+  gap: 12px;
+}
+
+.hero-kicker,
+:root[data-theme] .hero-kicker {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  backdrop-filter: blur(8px);
+  color: #FFFFFF !important;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+
+.hero-heading {
+  font-size: 42px;
+  font-weight: 800;
+  line-height: 1.16;
+  color: #FFFFFF;
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.22);
+}
+
+.hero-sub {
+  font-size: 15.5px;
+  line-height: 1.6;
+  color: rgba(255, 255, 255, 0.86);
+  max-width: 540px;
+}
+
+.hero-right {
+  gap: 12px;
+}
+
+.btn-hero-primary {
+  background: #FFFFFF;
+  color: #1E1712;
+  border-color: #FFFFFF;
+  border-radius: 999px;
+  padding: 12px 24px;
+  font-weight: 700;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.22);
+}
+
+.btn-hero-primary:hover {
+  background: #FAF8F5;
+  transform: translateY(-2px);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.28);
+}
+
+.btn-hero-glass {
+  background: rgba(255, 255, 255, 0.14);
+  color: #FFFFFF;
+  border: 1px solid rgba(255, 255, 255, 0.34);
+  backdrop-filter: blur(10px);
+  border-radius: 999px;
+  padding: 12px 22px;
+  font-weight: 600;
+}
+
+.btn-hero-glass:hover {
+  background: rgba(255, 255, 255, 0.24);
+  border-color: rgba(255, 255, 255, 0.55);
+  transform: translateY(-2px);
+}
+
+/* --- Signature Overlapping Floating Feature Bar --- */
+.hero-float-wrap {
+  position: relative;
+  z-index: 6;
+  margin-top: -46px;
+}
+
+.hero-feature-bar {
+  background: var(--bg-white);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  padding: 20px 26px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.hero-feature-item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 4px 8px;
+}
+
+.hero-feature-item + .hero-feature-item {
+  border-left: 1px solid var(--border);
+  padding-left: 22px;
+}
+
+.hero-feature-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+:root[data-theme="gray"] .hero-feature-icon,
+:root[data-theme="black"] .hero-feature-icon {
+  background: rgba(255, 255, 255, 0.08);
+  color: #FFFFFF;
+}
+
+.hero-feature-title {
+  font-family: var(--font-display);
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.3;
+}
+
+.hero-feature-desc {
+  font-size: 12.8px;
+  color: var(--ink-muted);
+  margin-top: 2px;
+}
+
+/* --- Refined Buttons & Inputs --- */
+.btn {
+  border-radius: 10px;
+  font-weight: 600;
+  transition: transform 0.18s ease, box-shadow 0.18s ease, background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+}
+
+.btn-dark,
+.btn-accent {
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.10);
+}
+
+.btn-dark:hover,
+.btn-accent:hover {
+  transform: translateY(-1.5px);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+}
+
+.btn-outline {
+  background: var(--bg-white);
+}
+
+.btn-outline:hover {
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-sm);
+}
+
+.field input,
+.field select,
+.field textarea,
+.search-input,
+.comment-input {
+  border-radius: 10px;
+  border-color: var(--border-strong);
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.field input:focus,
+.field select:focus,
+.field textarea:focus,
+.search-input:focus,
+.comment-input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+/* --- Home Layout & Elevated Cards --- */
+.home-layout {
+  padding-top: 44px;
+  gap: 44px;
+}
+
+.course-card {
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.24s ease, border-color 0.24s ease;
+}
+
+.course-card:hover {
+  border-color: var(--border-strong);
+  transform: translateY(-5px);
+  box-shadow: var(--shadow-lg);
+}
+
+.course-cover {
+  height: 204px;
+}
+
+.course-cover::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(15, 12, 10, 0.08) 0%, rgba(15, 12, 10, 0.02) 48%, rgba(15, 12, 10, 0.26) 100%);
+  pointer-events: none;
+}
+
+.course-card:hover .course-cover-img {
+  transform: scale(1.06);
+}
+
+.cover-code-photo {
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(8px);
+  padding: 5px 11px;
+  border-radius: 999px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+}
+
+.course-body {
+  padding: 22px 24px 24px;
+}
+
+.course-actions .btn {
+  border-radius: 999px;
+  padding: 9px 18px;
+}
+
+/* --- Notice Feed Card Surface --- */
+.notice-feed {
+  background: var(--bg-white);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 6px 22px;
+  box-shadow: var(--shadow-sm);
+}
+
+.notice-row:last-child {
+  border-bottom: none;
+}
+
+/* --- Elevated Spotlight & Aside Cards --- */
+.booking-spotlight {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(135deg, var(--accent) 0%, var(--accent-hover) 100%);
+  border-radius: 18px;
+  padding: 30px 26px;
+  box-shadow: var(--shadow-accent);
+}
+
+.booking-spotlight::before {
+  content: "";
+  position: absolute;
+  width: 180px;
+  height: 180px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12);
+  top: -64px;
+  right: -52px;
+  pointer-events: none;
+}
+
+.booking-spotlight .btn-light {
+  border-radius: 999px;
+  font-weight: 700;
+  padding: 11px 20px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.14);
+}
+
+.booking-spotlight .btn-light:hover {
+  transform: translateY(-1.5px);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.18);
+}
+
+.home-aside {
+  gap: 24px;
+}
+
+.aside-section {
+  background: var(--bg-white);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 22px 22px 18px;
+  box-shadow: var(--shadow-sm);
+}
+
+/* --- Sub-bands, Comments, Auth & Tables --- */
+.sub-band {
+  background: linear-gradient(180deg, var(--bg-beige) 0%, var(--bg-page) 100%);
+  border-bottom: 1px solid var(--border);
+  padding: 40px 0 34px;
+}
+
+.comments-band {
+  background: var(--bg-beige);
+  border-top: 1px solid var(--border);
+}
+
+.comment-composer,
+.cmt-item,
+.auth-shell,
+.result-panel {
+  border-radius: 16px;
+  box-shadow: var(--shadow-sm);
+}
+
+.auth-shell {
+  box-shadow: var(--shadow-lg);
+}
+
+.filter-btn {
+  border-radius: 999px;
+  padding: 8px 16px;
+  transition: all 0.16s ease;
+}
+
+.toast {
+  border-radius: 12px;
+  box-shadow: var(--shadow-lg);
+}
+
+/* --- Responsive Polish --- */
+@media (max-width: 960px) {
+  .hero-feature-bar {
+    grid-template-columns: 1fr;
+    gap: 14px;
+    padding: 18px 20px;
+  }
+
+  .hero-feature-item + .hero-feature-item {
+    border-left: none;
+    border-top: 1px solid var(--border);
+    padding-left: 8px;
+    padding-top: 14px;
+  }
+}
+
+@media (max-width: 780px) {
+  .hero-band {
+    padding: 48px 0 76px;
+  }
+
+  .hero-heading {
+    font-size: 30px;
+  }
+
+  .hero-float-wrap {
+    margin-top: -34px;
+  }
+}
