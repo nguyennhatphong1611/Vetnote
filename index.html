@@ -5,76 +5,88 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="color-scheme" content="light only">
   <title>VetNote · Sổ tay Học tập Thú y — Nguyễn Nhật Phong</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23261D17'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' fill='%23F6F1E9' font-family='Montserrat,Segoe UI,Arial,sans-serif' font-size='26' font-weight='600' letter-spacing='1'%3EVN%3C/text%3E%3C/svg%3E">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 88 76'%3E%3Cdefs%3E%3Cmask id='fm'%3E%3Crect width='88' height='76' fill='black'/%3E%3Cpath d='M9 21 L19 12 L44 22 L69 12 L79 21 L77 61 L44 70 L11 61 Z' fill='white' stroke='white' stroke-width='2.5' stroke-linejoin='round'/%3E%3Cpath d='M13 19.5 L19.5 14.5 L40 22 L13.5 22 Z' fill='black'/%3E%3Cpath d='M75 19.5 L68.5 14.5 L48 22 L74.5 22 Z' fill='black'/%3E%3Cpath d='M23 23 C22 11 31 6 38 10' fill='none' stroke='white' stroke-width='8.5' stroke-linecap='round'/%3E%3Cpath d='M25 25 L32 13 L39 26 Z' fill='white' stroke='white' stroke-width='3' stroke-linejoin='round'/%3E%3Cpath d='M49 26 L56 13 L63 25 Z' fill='white' stroke='white' stroke-width='3' stroke-linejoin='round'/%3E%3Cpath d='M29.5 23.5 L32.2 18.2 L35 24 Z' fill='black'/%3E%3Cpath d='M53 24 L55.8 18.2 L58.5 23.5 Z' fill='black'/%3E%3Cpath d='M36.5 36.5 C30.5 37.5 29.5 47.5 36.5 49 C33.2 46 33.2 39.5 36.5 36.5 Z' fill='black'/%3E%3Cpath d='M54.5 36.5 C48.5 37.5 47.5 47.5 54.5 49 C51.2 46 51.2 39.5 54.5 36.5 Z' fill='black'/%3E%3Ccircle cx='44' cy='44' r='2.7' fill='black'/%3E%3Cpath d='M44 46.5 L44 50.5 M41.2 53 L44 50.3 L46.8 53' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/mask%3E%3C/defs%3E%3Crect width='88' height='76' fill='%238C6239' mask='url(%23fm)'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=20261230pro">
+  <link rel="stylesheet" href="style.css?v=20261230veticons">
 </head>
 <body>
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
-  <!-- ================= AUTH VIEW ================= -->
+  <!-- ================= AUTH VIEW (SPLIT DEER FOREST CARD) ================= -->
   <section id="auth-view" class="auth-view" hidden>
-    <div class="auth-shell">
-      <div class="auth-brand">
-        <h1 class="auth-title">VETNOTE</h1>
-        <p class="auth-subtitle">Lớp học Thú y · Nguyễn Nhật Phong</p>
+    <div class="auth-shell auth-split-card">
+      <div class="auth-visual-side" aria-hidden="true">
+        <img src="images/auth-deer-vetnote.jpg" alt="" class="auth-visual-img">
+        <div class="auth-visual-brand">
+          <span class="auth-visual-wordmark">V E T N O T E</span>
+        </div>
+        <svg class="auth-wave-divider" viewBox="0 0 120 600" preserveAspectRatio="none">
+          <path d="M120,0 L120,600 L0,600 C72,495 104,405 64,295 C24,185 46,85 112,0 Z" fill="currentColor"/>
+        </svg>
       </div>
 
-      <div class="auth-tabs" role="tablist">
-        <button type="button" class="auth-tab active" data-auth-tab="login" role="tab" aria-selected="true">Đăng nhập</button>
-        <button type="button" class="auth-tab" data-auth-tab="register" role="tab" aria-selected="false">Đăng ký</button>
-      </div>
-
-      <form id="login-form" class="auth-form">
-        <div class="field">
-          <label for="login-mssv">Mã số sinh viên (MSSV)</label>
-          <input type="text" id="login-mssv" placeholder="Ví dụ: 24112220" autocomplete="username" required>
-        </div>
-        <div class="field">
-          <label for="login-password">Mật khẩu</label>
-          <input type="password" id="login-password" placeholder="Nhập mật khẩu" autocomplete="current-password" required>
-        </div>
-        <p id="login-error" class="form-error" hidden></p>
-        <button type="submit" class="btn btn-dark btn-full">Vào lớp học</button>
-        <div class="auth-helper-row">
-          <button type="button" id="open-forgot-btn" class="text-link">Quên mật khẩu?</button>
-        </div>
-      </form>
-
-      <form id="register-form" class="auth-form" hidden>
-        <div class="field">
-          <label for="reg-name">Họ và tên</label>
-          <input type="text" id="reg-name" placeholder="Ví dụ: Nguyễn Văn An" autocomplete="name" required>
-        </div>
-        <div class="field">
-          <label for="reg-mssv">Mã số sinh viên (MSSV)</label>
-          <input type="text" id="reg-mssv" placeholder="Ví dụ: 24112201" autocomplete="username" required>
+      <div class="auth-form-side">
+        <div class="auth-brand">
+          <h1 class="auth-title">Xin chào!</h1>
+          <p class="auth-subtitle">Rất vui được đồng hành cùng bạn tại VetNote</p>
         </div>
 
-        <div class="field">
-          <label for="reg-password">Tạo mật khẩu</label>
-          <input type="password" id="reg-password" placeholder="Từ 6 ký tự, có chữ và số" autocomplete="new-password" minlength="6" required>
-          <span class="field-hint">Đặt mật khẩu riêng cho VetNote (tránh 123456 hoặc trùng Gmail/Facebook). Mật khẩu được mã hóa một chiều.</span>
+        <div class="auth-tabs" role="tablist">
+          <button type="button" class="auth-tab active" data-auth-tab="login" role="tab" aria-selected="true">Đăng nhập</button>
+          <button type="button" class="auth-tab" data-auth-tab="register" role="tab" aria-selected="false">Đăng ký</button>
         </div>
-        <div class="field">
-          <label for="reg-password-confirm">Xác nhận mật khẩu</label>
-          <input type="password" id="reg-password-confirm" placeholder="Nhập lại mật khẩu" autocomplete="new-password" minlength="6" required>
-        </div>
-        <p id="register-error" class="form-error" hidden></p>
-        <button type="submit" class="btn btn-dark btn-full">Tạo tài khoản miễn phí</button>
-      </form>
 
-      <div id="forgot-panel" class="auth-form" hidden>
-        <div class="form-stack">
-          <p class="field-hint">Nếu bạn quên mật khẩu, hãy nhắn cho giảng viên (Nguyễn Nhật Phong) kèm <strong>MSSV</strong> để được mở khóa tài khoản.</p>
-          <p class="field-hint">Sau khi giảng viên bấm <strong>Mở khóa mật khẩu</strong>, bạn chỉ cần quay lại màn hình Đăng nhập, nhập MSSV và gõ mật khẩu mới (từ 6 ký tự) là hệ thống tự lưu và cho vào lớp luôn — không mất dữ liệu cũ.</p>
-          <button type="button" id="back-to-login-btn" class="btn btn-dark btn-full">← Quay lại đăng nhập</button>
+        <form id="login-form" class="auth-form">
+          <div class="field">
+            <label for="login-mssv">Mã số sinh viên (MSSV)</label>
+            <input type="text" id="login-mssv" placeholder="Ví dụ: 24112220" autocomplete="username" required>
+          </div>
+          <div class="field">
+            <label for="login-password">Mật khẩu</label>
+            <input type="password" id="login-password" placeholder="Nhập mật khẩu" autocomplete="current-password" required>
+          </div>
+          <p id="login-error" class="form-error" hidden></p>
+          <button type="submit" class="btn btn-auth-submit btn-full">Vào lớp học</button>
+          <div class="auth-helper-row">
+            <button type="button" id="open-forgot-btn" class="text-link">Quên mật khẩu?</button>
+          </div>
+        </form>
+
+        <form id="register-form" class="auth-form" hidden>
+          <div class="field">
+            <label for="reg-name">Họ và tên</label>
+            <input type="text" id="reg-name" placeholder="Ví dụ: Nguyễn Văn An" autocomplete="name" required>
+          </div>
+          <div class="field">
+            <label for="reg-mssv">Mã số sinh viên (MSSV)</label>
+            <input type="text" id="reg-mssv" placeholder="Ví dụ: 24112201" autocomplete="username" required>
+          </div>
+
+          <div class="field">
+            <label for="reg-password">Tạo mật khẩu</label>
+            <input type="password" id="reg-password" placeholder="Từ 6 ký tự, có chữ và số" autocomplete="new-password" minlength="6" required>
+            <span class="field-hint">Đặt mật khẩu riêng cho VetNote (tránh 123456 hoặc trùng Gmail/Facebook). Mật khẩu được mã hóa một chiều.</span>
+          </div>
+          <div class="field">
+            <label for="reg-password-confirm">Xác nhận mật khẩu</label>
+            <input type="password" id="reg-password-confirm" placeholder="Nhập lại mật khẩu" autocomplete="new-password" minlength="6" required>
+          </div>
+          <p id="register-error" class="form-error" hidden></p>
+          <button type="submit" class="btn btn-auth-submit btn-full">Tạo tài khoản miễn phí</button>
+        </form>
+
+        <div id="forgot-panel" class="auth-form" hidden>
+          <div class="form-stack">
+            <p class="field-hint">Nếu bạn quên mật khẩu, hãy nhắn cho giảng viên (Nguyễn Nhật Phong) kèm <strong>MSSV</strong> để được mở khóa tài khoản.</p>
+            <p class="field-hint">Sau khi giảng viên bấm <strong>Mở khóa mật khẩu</strong>, bạn chỉ cần quay lại màn hình Đăng nhập, nhập MSSV và gõ mật khẩu mới (từ 6 ký tự) là hệ thống tự lưu và cho vào lớp luôn — không mất dữ liệu cũ.</p>
+            <button type="button" id="back-to-login-btn" class="btn btn-auth-submit btn-full">← Quay lại đăng nhập</button>
+          </div>
         </div>
-      </div>
-      <div class="auth-guest-return">
-        <button type="button" id="back-to-guest-btn" class="text-link">← Tiếp tục xem web với tư cách khách</button>
+        <div class="auth-guest-return">
+          <button type="button" id="back-to-guest-btn" class="text-link">← Tiếp tục xem web với tư cách khách</button>
+        </div>
       </div>
     </div>
   </section>
@@ -83,7 +95,30 @@
   <div id="app-shell" class="app-shell">
     <header class="topbar">
       <div class="container topbar-inner">
-        <button type="button" class="brand-link" data-nav="home">
+        <button type="button" class="brand-link" data-nav="home" aria-label="VetNote Trang chủ">
+          <svg class="brand-cat-logo" width="42" height="36" viewBox="0 0 88 76" aria-hidden="true">
+            <defs>
+              <mask id="vn-cat-mask-top">
+                <rect width="88" height="76" fill="black"/>
+                <path d="M9 21 L19 12 L44 22 L69 12 L79 21 L77 61 L44 70 L11 61 Z" fill="white" stroke="white" stroke-width="2.5" stroke-linejoin="round"/>
+                <path d="M13 19.5 L19.5 14.5 L40 22 L13.5 22 Z" fill="black"/>
+                <path d="M75 19.5 L68.5 14.5 L48 22 L74.5 22 Z" fill="black"/>
+                <path d="M23 23 C22 11 31 6 38 10" fill="none" stroke="white" stroke-width="8.5" stroke-linecap="round"/>
+                <path d="M25 25 L32 13 L39 26 Z" fill="white" stroke="white" stroke-width="3" stroke-linejoin="round"/>
+                <path d="M49 26 L56 13 L63 25 Z" fill="white" stroke="white" stroke-width="3" stroke-linejoin="round"/>
+                <path d="M29.5 23.5 L32.2 18.2 L35 24 Z" fill="black"/>
+                <path d="M53 24 L55.8 18.2 L58.5 23.5 Z" fill="black"/>
+                <path d="M36.5 36.5 C30.5 37.5 29.5 47.5 36.5 49 C33.2 46 33.2 39.5 36.5 36.5 Z" fill="black"/>
+                <path d="M54.5 36.5 C48.5 37.5 47.5 47.5 54.5 49 C51.2 46 51.2 39.5 54.5 36.5 Z" fill="black"/>
+                <circle cx="44" cy="44" r="2.7" fill="black"/>
+                <path d="M44 46.5 L44 50.5 M41.2 53 L44 50.3 L46.8 53" fill="none" stroke="black" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M20 42.5 L26.5 43.2 M19.5 47 L26.5 46.8 M21 51.8 L27 50.2" fill="none" stroke="black" stroke-width="1.8" stroke-linecap="round"/>
+                <path d="M68 42.5 L61.5 43.2 M68.5 47 L61.5 46.8 M67 51.8 L61 50.2" fill="none" stroke="black" stroke-width="1.8" stroke-linecap="round"/>
+                <path d="M29.5 9.5 L32 9.5 M29.5 11.8 L32 11.8" fill="none" stroke="black" stroke-width="1.3" stroke-linecap="round"/>
+              </mask>
+            </defs>
+            <rect width="88" height="76" fill="currentColor" mask="url(#vn-cat-mask-top)"/>
+          </svg>
           <span class="brand-name">VETNOTE</span>
         </button>
 
@@ -136,8 +171,20 @@
         <div class="container hero-float-wrap">
           <div class="hero-feature-bar">
             <div class="hero-feature-item">
-              <span class="hero-feature-icon" aria-hidden="true">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+              <span class="hero-feature-icon vet-duo-icon" aria-hidden="true">
+                <svg width="38" height="38" viewBox="0 0 40 40" fill="none">
+                  <!-- Duotone Veterinary Stethoscope + Paw -->
+                  <circle cx="20" cy="14.5" r="6.5" class="vet-fill"/>
+                  <circle cx="17.4" cy="12.2" r="1.2" class="vet-accent-solid"/>
+                  <circle cx="20" cy="11" r="1.2" class="vet-accent-solid"/>
+                  <circle cx="22.6" cy="12.2" r="1.2" class="vet-accent-solid"/>
+                  <path d="M17.2 16.4c0-1.5 1.2-2.6 2.8-2.6s2.8 1.1 2.8 2.6c0 1.2-.8 1.8-2.8 1.8s-2.8-.6-2.8-1.8Z" class="vet-accent-solid"/>
+                  <path d="M11 7v8a9 9 0 0 0 18 0V7" class="vet-stroke"/>
+                  <path d="M9 7h4M27 7h4" class="vet-stroke"/>
+                  <path d="M20 24v5a5 5 0 0 0 10 0v-2.5" class="vet-stroke"/>
+                  <circle cx="30" cy="23.5" r="3.2" class="vet-fill"/>
+                  <circle cx="30" cy="23.5" r="3.2" class="vet-stroke"/>
+                </svg>
               </span>
               <div>
                 <div class="hero-feature-title">Lộ trình nhánh tròn</div>
@@ -145,8 +192,19 @@
               </div>
             </div>
             <div class="hero-feature-item">
-              <span class="hero-feature-icon" aria-hidden="true">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              <span class="hero-feature-icon vet-duo-icon" aria-hidden="true">
+                <svg width="38" height="38" viewBox="0 0 40 40" fill="none">
+                  <!-- Duotone Veterinary Medical Clipboard -->
+                  <rect x="10" y="8" width="21" height="26" rx="3" class="vet-fill"/>
+                  <rect x="8" y="7" width="20" height="26" rx="3" class="vet-stroke"/>
+                  <path d="M14 5.5h8v3.5h-8z" class="vet-accent-solid"/>
+                  <rect x="14" y="5.5" width="8" height="3.5" rx="1.2" class="vet-stroke"/>
+                  <path d="M13 15.5l1.6 1.6 3-3" class="vet-accent-stroke"/>
+                  <line x1="20" y1="16" x2="24.5" y2="16" class="vet-stroke"/>
+                  <path d="M13 21.5l1.6 1.6 3-3" class="vet-accent-stroke"/>
+                  <line x1="20" y1="22" x2="24.5" y2="22" class="vet-stroke"/>
+                  <line x1="13" y1="27.5" x2="24.5" y2="27.5" class="vet-stroke"/>
+                </svg>
               </span>
               <div>
                 <div class="hero-feature-title">Thi thử chấm tự động</div>
@@ -154,8 +212,19 @@
               </div>
             </div>
             <div class="hero-feature-item">
-              <span class="hero-feature-icon" aria-hidden="true">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+              <span class="hero-feature-icon vet-duo-icon" aria-hidden="true">
+                <svg width="38" height="38" viewBox="0 0 40 40" fill="none">
+                  <!-- Duotone Veterinary Medicine Bottle & Capsules -->
+                  <rect x="17" y="13" width="16" height="19" rx="3" class="vet-fill"/>
+                  <rect x="15" y="12" width="16" height="20" rx="3" class="vet-stroke"/>
+                  <rect x="17.5" y="7" width="11" height="5" rx="1.2" class="vet-fill"/>
+                  <rect x="17.5" y="7" width="11" height="5" rx="1.2" class="vet-stroke"/>
+                  <path d="M23 18.5v5M20.5 21h5" class="vet-accent-stroke"/>
+                  <rect x="7" y="25" width="9" height="5" rx="2.5" transform="rotate(-28 7 25)" class="vet-fill"/>
+                  <rect x="7" y="25" width="9" height="5" rx="2.5" transform="rotate(-28 7 25)" class="vet-stroke"/>
+                  <circle cx="14.5" cy="31.5" r="3.2" class="vet-fill"/>
+                  <circle cx="14.5" cy="31.5" r="3.2" class="vet-stroke"/>
+                </svg>
               </span>
               <div>
                 <div class="hero-feature-title">Ôn thi nhóm nhỏ</div>
@@ -239,7 +308,32 @@
         <footer class="site-footer" aria-label="Về chúng tôi">
           <div class="container footer-inner">
             <div class="footer-brand-col">
-              <div class="footer-wordmark">VETNOTE</div>
+              <div class="footer-brand-lockup">
+                <svg class="footer-cat-logo" width="46" height="40" viewBox="0 0 88 76" aria-hidden="true">
+                  <defs>
+                    <mask id="vn-cat-mask-foot">
+                      <rect width="88" height="76" fill="black"/>
+                      <path d="M9 21 L19 12 L44 22 L69 12 L79 21 L77 61 L44 70 L11 61 Z" fill="white" stroke="white" stroke-width="2.5" stroke-linejoin="round"/>
+                      <path d="M13 19.5 L19.5 14.5 L40 22 L13.5 22 Z" fill="black"/>
+                      <path d="M75 19.5 L68.5 14.5 L48 22 L74.5 22 Z" fill="black"/>
+                      <path d="M23 23 C22 11 31 6 38 10" fill="none" stroke="white" stroke-width="8.5" stroke-linecap="round"/>
+                      <path d="M25 25 L32 13 L39 26 Z" fill="white" stroke="white" stroke-width="3" stroke-linejoin="round"/>
+                      <path d="M49 26 L56 13 L63 25 Z" fill="white" stroke="white" stroke-width="3" stroke-linejoin="round"/>
+                      <path d="M29.5 23.5 L32.2 18.2 L35 24 Z" fill="black"/>
+                      <path d="M53 24 L55.8 18.2 L58.5 23.5 Z" fill="black"/>
+                      <path d="M36.5 36.5 C30.5 37.5 29.5 47.5 36.5 49 C33.2 46 33.2 39.5 36.5 36.5 Z" fill="black"/>
+                      <path d="M54.5 36.5 C48.5 37.5 47.5 47.5 54.5 49 C51.2 46 51.2 39.5 54.5 36.5 Z" fill="black"/>
+                      <circle cx="44" cy="44" r="2.7" fill="black"/>
+                      <path d="M44 46.5 L44 50.5 M41.2 53 L44 50.3 L46.8 53" fill="none" stroke="black" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                      <path d="M20 42.5 L26.5 43.2 M19.5 47 L26.5 46.8 M21 51.8 L27 50.2" fill="none" stroke="black" stroke-width="1.8" stroke-linecap="round"/>
+                      <path d="M68 42.5 L61.5 43.2 M68.5 47 L61.5 46.8 M67 51.8 L61 50.2" fill="none" stroke="black" stroke-width="1.8" stroke-linecap="round"/>
+                      <path d="M29.5 9.5 L32 9.5 M29.5 11.8 L32 11.8" fill="none" stroke="black" stroke-width="1.3" stroke-linecap="round"/>
+                    </mask>
+                  </defs>
+                  <rect width="88" height="76" fill="currentColor" mask="url(#vn-cat-mask-foot)"/>
+                </svg>
+                <div class="footer-wordmark">VETNOTE</div>
+              </div>
               <p class="footer-tagline">Sổ tay học tập &amp; ôn thi nhóm nhỏ Thú y.</p>
             </div>
             <div class="footer-info-col">
@@ -616,10 +710,10 @@
 
   <script src="data.js?v=20261229tuan1"></script>
   <script src="lessons-data-dlty.js?v=20261229tuan1"></script>
-  <script src="lessons-map.js?v=20261229mapback"></script>
+  <script src="lessons-map.js?v=20261230veticons"></script>
   <script src="app.js?v=20261229fix1"></script>
   <script src="books.js?v=20261228drag"></script>
-  <script src="assistant.js?v=20261228scope"></script>
+  <script src="assistant.js?v=20261230faq30"></script>
   <script src="comments.js?v=20261228auth"></script>
 </body>
 </html>

@@ -8,11 +8,266 @@
   const API_ENDPOINT = "/api/chat";
   const STORAGE_KEY = "vetnote_ai_chat_history_v2";
   const QUICK_PROMPTS = [
-    "Hướng dẫn sử dụng các mục trên VetNote",
-    "Môn Dược lý thú y nên đọc sách nào trước?",
+    "Cách đăng ký tài khoản & đăng nhập?",
+    "Cách học bản đồ bài giảng Tuần 1?",
     "Cách đặt lịch học & ôn thi như thế nào?",
     "Quên mật khẩu thì làm sao lấy lại?"
   ];
+
+  /* Bộ 30 câu hỏi – trả lời nhanh (0ms) phủ toàn bộ tính năng VetNote.
+     Chỉ khi người dùng hỏi ngoài danh sách này, Pòn Pon mới gọi Gemini API (/api/chat). */
+  const VETNOTE_FAQ = [
+    {
+      id: "dang-ky-tai-khoan",
+      phrases: ["dang ky tai khoan", "tao tai khoan", "lap tai khoan", "dang ki tai khoan", "dang ky nhu nao", "dang ki nhu nao"],
+      keywords: ["dang ky", "dang ki", "tao tai khoan", "tai khoan moi", "lap nick"],
+      answer:
+        "Để **đăng ký tài khoản** trên VetNote:\n- Bấm nút **Đăng ký** ở góc phải trên màn hình.\n- Điền **Họ và tên**, **MSSV** và tạo **mật khẩu** từ 6 ký tự trở lên (nên có cả chữ và số).\n- Bấm **Tạo tài khoản miễn phí** là vào lớp học được ngay!"
+    },
+    {
+      id: "dang-nhap",
+      phrases: ["cach dang nhap", "dang nhap nhu nao", "vao lop hoc", "khong dang nhap duoc"],
+      keywords: ["dang nhap", "login", "vao lop", "mssv"],
+      answer:
+        "Để **đăng nhập** VetNote:\n- Bấm **Đăng nhập** ở góc phải trên thanh menu.\n- Nhập **Mã số sinh viên (MSSV)** và mật khẩu đã đăng ký.\n- Bấm **Vào lớp học**. Nếu mới đăng ký thì dùng chính MSSV vừa tạo là được nha."
+    },
+    {
+      id: "quen-mat-khau",
+      phrases: ["quen mat khau", "lay lai mat khau", "mat mat khau", "reset mat khau", "mo khoa mat khau"],
+      keywords: ["quen", "mat khau", "password", "mo khoa"],
+      answer:
+        "Nếu bạn **quên mật khẩu**:\n- Bấm dòng **Quên mật khẩu?** ở màn hình Đăng nhập.\n- Nhắn giảng viên (**Nguyễn Nhật Phong**) kèm **MSSV** để được mở khóa mật khẩu.\n- Sau khi mở khóa, bạn quay lại **Đăng nhập**, nhập MSSV và gõ mật khẩu mới (từ 6 ký tự) là hệ thống tự lưu và cho vào lớp — không mất dữ liệu cũ!"
+    },
+    {
+      id: "doi-mat-khau",
+      phrases: ["doi mat khau", "thay mat khau", "cap nhat mat khau"],
+      keywords: ["doi mat khau", "thay mat khau", "mat khau moi"],
+      answer:
+        "Để **đổi mật khẩu** khi đang đăng nhập:\n- Vào mục **Hồ sơ** trên thanh menu.\n- Kéo xuống phần đổi mật khẩu, nhập mật khẩu mới (từ 6 ký tự) và xác nhận.\n- Bấm lưu là hoàn tất (mật khẩu luôn được mã hóa một chiều)."
+    },
+    {
+      id: "xem-khach",
+      phrases: ["tu cach khach", "khong can dang nhap", "xem thu khong dang nhap", "khach co dung duoc khong"],
+      keywords: ["khach", "guest", "khong dang nhap"],
+      answer:
+        "Bạn hoàn toàn có thể **xem web với tư cách khách** (không cần đăng nhập) để đọc thông báo, xem danh sách khóa học và sách đọc thêm. Tuy nhiên, để **làm thi thử**, **lưu điểm**, **đặt lịch học**, **bình luận** và **lưu màu hồ sơ**, bạn cần đăng nhập bằng MSSV nhé."
+    },
+    {
+      id: "bao-mat-mat-khau",
+      phrases: ["mat khau co an toan khong", "ma hoa mat khau", "bao mat tai khoan"],
+      keywords: ["an toan", "bao mat", "ma hoa"],
+      answer:
+        "Mật khẩu trên VetNote được **mã hóa một chiều** trước khi lưu, nên không ai đọc được mật khẩu gốc của bạn. Bạn cũng nên đặt mật khẩu riêng cho VetNote (tránh `123456` hoặc trùng mật khẩu Gmail/Facebook)."
+    },
+    {
+      id: "dang-ky-mon",
+      phrases: ["dang ky mon", "dang ki mon", "dang ky khoa hoc", "dang ki khoa hoc", "chon mon hoc"],
+      keywords: ["dang ky mon", "dang ki mon", "khoa hoc", "ghi danh", "enroll"],
+      answer:
+        "Để **đăng ký môn học** trên VetNote:\n- Vào mục **Khóa học** trên thanh menu.\n- Chọn môn bạn muốn học (ví dụ **Dược lý thú y** hoặc **Sinh lý bệnh thú y**).\n- Bấm nút **Đăng ký khóa học** ngay dưới ảnh bìa hoặc ở trang chi tiết môn — môn sẽ xuất hiện trong bộ lọc **Đã đăng ký**."
+    },
+    {
+      id: "hien-tai-co-mon-nao",
+      phrases: ["co nhung mon nao", "danh sach mon hoc", "co may khoa hoc", "mon gi tren web"],
+      keywords: ["may mon", "mon nao", "nhung mon", "danh sach khoa hoc"],
+      answer:
+        "Hiện tại VetNote có **2 học phần chính**:\n- **Dược lý thú y (`DLTY`):** Đã có bản đồ bài giảng tương tác **Tuần 1: Dược lý đại cương** (10 nhánh, 23 bài nhỏ) và mục **Sách đọc thêm**.\n- **Sinh lý bệnh thú y (`SLBTY`):** Đang cập nhật thêm nội dung theo tuần."
+    },
+    {
+      id: "cach-lam-bai-tap",
+      phrases: ["cach lam bai tap", "hoc ban do", "bai giang tuan 1", "hoc tuan 1 nhu nao", "ban do nhanh tron", "cach hoc tren web"],
+      keywords: ["bai tap", "ban do", "nhanh tron", "tuan 1", "bai giang"],
+      answer:
+        "Cách học trên **Bản đồ bài giảng tương tác (Tuần 1)**:\n- Vào **Khóa học** → chọn **Dược lý thú y** → tab **Nội dung theo tuần**.\n- Bấm vào thẻ **Tuần 1: Dược lý đại cương** để mở ra 10 nhánh tròn.\n- Học lần lượt từng bài nhỏ (Lý thuyết → Trắc nghiệm → Tự luận). Làm xong mỗi bài sẽ quay lại bản đồ chính, vòng tròn tiến độ sáng dần (xong 2/2 bài sẽ sáng trọn vòng) và tự mở khóa nhánh kế tiếp!"
+    },
+    {
+      id: "mo-khoa-chang-sau",
+      phrases: ["sao bi khoa", "mo khoa nhanh", "khong bam duoc bai", "chua mo khoa", "bi khoa bai"],
+      keywords: ["bi khoa", "mo khoa", "khoa", "chang sau", "nhanh sau"],
+      answer:
+        "Bản đồ bài giảng được thiết kế học **theo trình tự**:\n- Bạn cần hoàn thành **tất cả bài nhỏ của nhánh trước** thì nhánh tiếp theo mới tự mở khóa.\n- Trong cùng một nhánh có nhiều bài (ví dụ Nhánh 3 có 5 bài), cũng cần làm xong bài trước để mở bài sau nhé."
+    },
+    {
+      id: "thoat-giua-chung",
+      phrases: ["thoat giua chung", "dang lam bi thoat", "tat bai giua chung", "co luu tien do khong"],
+      keywords: ["thoat giua chung", "tien do", "reset", "dang lam"],
+      answer:
+        "Khi đang làm dở một bài nhỏ:\n- Bài học sẽ **không tự đóng** cho tới khi bạn hoàn thành hoặc chủ động bấm thoát.\n- Nếu bạn bấm thoát giữa chừng, hệ thống sẽ hiện hộp thoại **xác nhận thoát** — nếu đồng ý, tiến trình riêng của bài chưa xong đó sẽ được đặt lại từ đầu (các bài đã hoàn thành vẫn giữ nguyên)."
+    },
+    {
+      id: "hoan-thanh-bai-quay-ve",
+      phrases: ["xong bai thi di dau", "hoan thanh bai nho", "co tu chuyen bai khong"],
+      keywords: ["hoan thanh bai", "tu chuyen", "quay ve ban do"],
+      answer:
+        "Sau khi bạn bấm **Hoàn thành bài nhỏ ✓**, VetNote sẽ lưu tiến độ + cộng điểm XP và **quay thẳng về màn hình bản đồ chính** để bạn thấy vòng tròn vừa sáng lên. Muốn làm tiếp bài nào hay nhánh nào, bạn tự bấm chọn trực tiếp trên bản đồ."
+    },
+    {
+      id: "sach-doc-them",
+      phrases: ["sach doc them", "xem sach o dau", "tai lieu tham khao", "sach duoc ly"],
+      keywords: ["sach", "giao trinh", "tai lieu", "doc them"],
+      answer:
+        "Để xem **Sách đọc thêm**:\n- Vào **Khóa học** → chọn môn (ví dụ **Dược lý thú y**) → mở tab **Sách đọc thêm**.\n- Bấm vào tên từng cuốn để xem ảnh bìa, thông tin xuất bản, ưu/nhược điểm và cách đọc hiệu quả."
+    },
+    {
+      id: "nen-doc-sach-nao",
+      phrases: ["nen doc sach nao truoc", "sach nao de hoc", "cuon nao hay nhat", "plumb hay katzung"],
+      keywords: ["sach nao", "nen doc", "plumb", "katzung"],
+      answer:
+        "Với môn **Dược lý thú y**, bạn có thể chọn sách theo mục tiêu trong tab **Sách đọc thêm**:\n- Mới bắt đầu, muốn nắm nền tảng: đọc giáo trình tiếng Việt trước.\n- Cần tra cứu liều lượng lâm sàng theo loài: xem **Plumb's Veterinary Drug Handbook**.\n- Cần hiểu sâu cơ chế dược lý: tham khảo **Katzung**."
+    },
+    {
+      id: "co-link-pdf-khong",
+      phrases: ["co tai pdf khong", "link tai sach", "tai giao trinh", "download sach"],
+      keywords: ["pdf", "tai sach", "download", "link tai"],
+      answer:
+        "VetNote **không chia sẻ link tải PDF lậu** để tôn trọng bản quyền tác giả. Mục **Sách đọc thêm** cung cấp thông tin thư mục chuẩn (tác giả, năm xuất bản, ISBN), nhận xét ưu/nhược điểm và hướng dẫn cách đọc để bạn dễ tìm sách chính thống hoặc mượn tại thư viện trường."
+    },
+    {
+      id: "cach-thi-thu",
+      phrases: ["cach thi thu", "lam bai thi thu", "thi trac nghiem o dau", "vao thi nhu nao"],
+      keywords: ["thi thu", "de thi", "trac nghiem", "kiem tra"],
+      answer:
+        "Để làm bài **Thi thử** trên VetNote:\n- Đăng nhập tài khoản rồi bấm vào mục **Thi thử** trên thanh menu.\n- Chọn đề thi muốn làm và bấm bắt đầu.\n- Hệ thống tự **bấm giờ**, **chấm điểm ngay** khi nộp bài và hiện đáp án đúng kèm giải thích chi tiết."
+    },
+    {
+      id: "xem-diem-cu",
+      phrases: ["xem diem cu", "lich su thi", "bai thi da lam", "diem cua toi o dau"],
+      keywords: ["lich su", "diem", "bai thi da lam", "xem diem"],
+      answer:
+        "Bạn có thể xem lại điểm tại **Trang chủ** ở cột bên phải, mục **Bài thi đã làm**. Mỗi lần nộp bài thi thử, hệ thống tự động lưu lại tên đề, điểm số và thời gian làm bài để bạn theo dõi tiến bộ."
+    },
+    {
+      id: "cau-hoi-hay-sai",
+      phrases: ["cau hoi hay sai", "xem lai cau sai", "on lai cau sai"],
+      keywords: ["hay sai", "cau sai", "lam sai"],
+      answer:
+        "Mỗi khi bạn trả lời sai câu nào trong bài **Thi thử**, VetNote tự động tổng hợp câu đó cùng đáp án đúng vào mục **Câu hỏi hay sai** ở cột bên phải **Trang chủ** để bạn ôn nhanh trước kỳ thi."
+    },
+    {
+      id: "dat-lich-hoc",
+      phrases: ["cach dat lich", "dat lich hoc nhu nao", "dat lich on thi", "dang ky lich hoc"],
+      keywords: ["dat lich", "lich on", "hen lich", "book"],
+      answer:
+        "Để **đặt lịch học & ôn thi nhóm nhỏ**:\n- Bấm mục **Đặt lịch học** trên thanh menu (hoặc nút **Đặt lịch học & ôn thi** ở Trang chủ).\n- Chọn **môn học**, **hình thức học**, **ngày mong muốn** và **khung giờ** (Sáng / Chiều / Tối).\n- Ghi chú chuyên đề muốn ôn rồi bấm **Gửi lịch đăng ký**."
+    },
+    {
+      id: "hinh-thuc-hoc",
+      phrases: ["co may hinh thuc hoc", "hoc online hay offline", "hoc truc tiep", "tu hoc co bai giang"],
+      keywords: ["hinh thuc", "truc tiep", "online", "tu hoc"],
+      answer:
+        "Khi đặt lịch trên VetNote, bạn có thể chọn **3 hình thức học**:\n- **Học trực tiếp:** Gặp và ôn tập trực tiếp theo nhóm nhỏ.\n- **Học online:** Ôn tập từ xa qua mạng theo lịch hẹn.\n- **Tự học có bài giảng:** Tự xem tài liệu/bài giảng tương tác theo lộ trình riêng."
+    },
+    {
+      id: "doi-mau-giao-dien",
+      phrases: ["doi mau giao dien", "doi mau web", "doi mau ho so", "che do toi", "dark mode", "theme"],
+      keywords: ["doi mau", "mau sac", "giao dien", "theme", "dark mode", "che do toi"],
+      answer:
+        "Để **đổi màu giao diện** (đồng bộ cho cả **bài học tương tác**):\n- Vào mục **Hồ sơ** trên thanh menu.\n- Kéo xuống phần **Màu giao diện** và chọn 1 trong 8 tông màu: **Mặc định (Nâu kem)**, **Đỏ**, **Vàng**, **Lục**, **Lam**, **Xám**, **Đen**, **Trắng**.\n- Toàn bộ web, bản đồ bài giảng và linh vật Pòn Pon sẽ đổi màu theo ngay lập tức!"
+    },
+    {
+      id: "doi-anh-dai-dien",
+      phrases: ["doi anh dai dien", "doi avatar", "cap nhat ho so", "sua ngay sinh", "sua thong tin ca nhan"],
+      keywords: ["avatar", "anh dai dien", "ngay sinh", "que quan", "ho so"],
+      answer:
+        "Trong mục **Hồ sơ** trên thanh menu, bạn có thể:\n- Tải lên hoặc thay đổi **ảnh đại diện (avatar)**.\n- Cập nhật **ngày sinh** (gõ trực tiếp hoặc bấm biểu tượng lịch), **quê quán**, **email**.\n- Đổi mật khẩu, đổi màu giao diện và bật/tắt trợ lý **Pòn Pon AI**."
+    },
+    {
+      id: "bat-tat-ai",
+      phrases: ["tat ai", "tat pon pon", "an tro ly", "bat lai ai", "keo pon pon", "che nut"],
+      keywords: ["tat ai", "bat ai", "keo", "an ai", "linh vat", "che nut"],
+      answer:
+        "Bạn có thể điều khiển **Pòn Pon AI** rất dễ dàng:\n- **Kéo sang chỗ khác:** Nhấn giữ linh vật (hoặc thanh tiêu đề khung chat) để kéo qua trái/phải cho đỡ che nút bấm.\n- **Tắt hẳn / bật lại:** Vào mục **Hồ sơ** → gạt công tắc **Bật/tắt Pòn Pon AI** bất cứ lúc nào."
+    },
+    {
+      id: "binh-luan-gop-y",
+      phrases: ["binh luan o dau", "gop y web", "bao loi web", "nhan xet", "like dislike"],
+      keywords: ["binh luan", "gop y", "bao loi", "comment", "reply"],
+      answer:
+        "Kéo xuống cuối **Trang chủ** có mục **Bình luận**:\n- Sau khi đăng nhập, bạn có thể gửi góp ý, báo lỗi, **trả lời (reply)** bình luận khác và thả **Like / Dislike**.\n- Mọi góp ý giúp hoàn thiện web mỗi ngày đều được giảng viên đọc trực tiếp."
+    },
+    {
+      id: "lien-he-giang-vien",
+      phrases: ["lien he giang vien", "so dien thoai", "email chu web", "gio lam viec", "lien he phong"],
+      keywords: ["lien he", "sdt", "so dien thoai", "email", "gio lam viec", "giang vien"],
+      answer:
+        "Thông tin liên hệ giảng viên / chủ web (ở cuối **Trang chủ**):\n- **Chủ web:** Nguyễn Nhật Phong\n- **Email:** `nguyennhatphong1611@gmail.com`\n- **Số điện thoại:** `+84 869537735`\n- **Giờ làm việc:** Từ 8h–17h, Thứ 2 đến Thứ 6 (trừ ngày lễ)."
+    },
+    {
+      id: "web-tao-khi-nao",
+      phrases: ["web tao ra khi nao", "ai tao ra web", "vetnote la gi", "gioi thieu vetnote", "chu web la ai"],
+      keywords: ["khi nao", "ai tao", "vetnote la gi", "gioi thieu", "ra doi", "nam nao"],
+      answer:
+        "**VetNote** là sổ tay học tập & ôn thi nhóm nhỏ chuyên ngành **Thú y**, được xây dựng và vận hành bởi **Nguyễn Nhật Phong** (cập nhật phiên bản bản đồ tương tác **2026**). Web tập trung vào bài giảng ngắn theo lộ trình, thi thử bấm giờ, đặt lịch ôn thi và sách tham khảo chuẩn."
+    },
+    {
+      id: "web-co-mien-phi-khong",
+      phrases: ["co mat tien khong", "co ton phi khong", "mien phi khong", "hoc phi"],
+      keywords: ["mien phi", "mat tien", "ton phi", "gia", "free"],
+      answer:
+        "Việc **tạo tài khoản**, xem bài giảng, đọc sách tham khảo và làm **thi thử** trên **VetNote** hoàn toàn **miễn phí**. Nếu bạn đăng ký các buổi ôn thi nhóm nhỏ theo lịch riêng, vui lòng trao đổi trực tiếp với giảng viên để nắm chi tiết nhé."
+    },
+    {
+      id: "dung-tren-dien-thoai",
+      phrases: ["dung tren dien thoai", "co app khong", "xem tren iphone", "android", "tai app"],
+      keywords: ["dien thoai", "mobile", "app", "iphone", "android"],
+      answer:
+        "VetNote hoạt động mượt trực tiếp trên **trình duyệt điện thoại** (Safari, Chrome) mà không cần tải app. Bạn có thể bấm **Thêm vào màn hình chính** để mở nhanh như một ứng dụng thông thường."
+    },
+    {
+      id: "dong-bo-thiet-bi",
+      phrases: ["dong bo du lieu", "doi dien thoai", "dang nhap may khac", "co mat diem khong"],
+      keywords: ["dong bo", "may khac", "thiet bi khac", "mat du lieu"],
+      answer:
+        "Thông tin tài khoản, điểm thi thử, lịch sử học tập và màu giao diện được **đồng bộ theo MSSV** của bạn. Khi đổi sang máy tính hoặc điện thoại khác, chỉ cần đăng nhập lại đúng MSSV là vẫn thấy dữ liệu của mình."
+    },
+    {
+      id: "huong-dan-tong-quan",
+      phrases: ["huong dan su dung", "web co nhung gi", "tinh nang cua web", "cach dung vetnote"],
+      keywords: ["huong dan", "su dung", "tinh nang", "menu", "tong quan"],
+      answer:
+        "VetNote có **5 khu vực chính** trên thanh menu:\n- **Trang chủ:** Xem nhanh khóa học, thông báo, lịch sử thi, câu hỏi hay sai và mục bình luận.\n- **Khóa học:** Học bản đồ bài giảng theo tuần, xem **Sách đọc thêm**, lịch học và bài kiểm tra.\n- **Thi thử:** Làm đề trắc nghiệm bấm giờ và tự động chấm điểm.\n- **Đặt lịch học:** Đăng ký buổi học/ôn thi theo khung giờ.\n- **Hồ sơ:** Đổi ảnh đại diện, cập nhật thông tin, đổi mật khẩu, chọn **8 màu giao diện** và bật/tắt Pòn Pon AI."
+    }
+  ];
+
+  function normalizeVi(str) {
+    return String(str || "")
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/đ/g, "d")
+      .replace(/[^a-z0-9\s]/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
+  function matchFaq(question) {
+    const norm = normalizeVi(question);
+    if (!norm) return null;
+
+    let bestItem = null;
+    let bestScore = 0;
+
+    for (const item of VETNOTE_FAQ) {
+      let score = 0;
+      for (const p of item.phrases || []) {
+        if (norm.includes(p)) score += 4;
+      }
+      for (const kw of item.keywords || []) {
+        if (norm.includes(kw)) score += 2;
+      }
+      if (score > bestScore) {
+        bestScore = score;
+        bestItem = item;
+      }
+    }
+
+    // Yêu cầu khớp đủ rõ ràng (ít nhất 1 cụm từ hoặc >=2 từ khóa, hoặc câu rất ngắn chứa đúng từ khóa)
+    const wordCount = norm.split(" ").filter(Boolean).length;
+    if (bestItem && (bestScore >= 4 || (bestScore >= 2 && wordCount <= 7))) {
+      return bestItem.answer;
+    }
+    return null;
+  }
 
   let isOpen = false;
   let isSending = false;
@@ -1397,6 +1652,16 @@
       messages.push({ role: "user", text: clean });
       saveHistory();
       input.value = "";
+
+      // Kiểm tra bộ 30 câu hỏi có sẵn trước — khớp thì trả lời ngay lập tức (không tốn API, không chờ)
+      const instantAnswer = matchFaq(clean);
+      if (instantAnswer) {
+        messages.push({ role: "assistant", text: instantAnswer });
+        saveHistory();
+        renderMessages();
+        return;
+      }
+
       isSending = true;
       sendBtn.disabled = true;
       renderMessages();

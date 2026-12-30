@@ -709,20 +709,31 @@
 
   function getIconSvg(name, size) {
     const sz = size || 28;
-    const s = `width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"`;
+    const s = `width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"`;
+    const f = `fill="currentColor" fill-opacity="0.24" stroke="none"`;
     const icons = {
-      pill: `<svg ${s}><path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"/><path d="m8.5 8.5 7 7"/></svg>`,
-      layers: `<svg ${s}><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>`,
-      syringe: `<svg ${s}><path d="m18 2 4 4"/><path d="m17 7 3-3"/><path d="M19 9 8.7 19.3c-1 1-2.5 1-3.4 0l-.6-.6c-1-1-1-2.5 0-3.4L15 5"/><path d="m9 11 4 4"/><path d="m5 19-3 3"/><path d="m14 4 6 6"/></svg>`,
-      ruler: `<svg ${s}><path d="M21.3 15.3a2.4 2.4 0 0 1 0 3.4l-2.6 2.6a2.4 2.4 0 0 1-3.4 0L2.7 8.7a2.41 2.41 0 0 1 0-3.4l2.6-2.6a2.41 2.41 0 0 1 3.4 0Z"/><path d="m14.5 12.5 2-2"/><path d="m11.5 9.5 2-2"/><path d="m8.5 6.5 2-2"/><path d="m17.5 15.5 2-2"/></svg>`,
-      flask: `<svg ${s}><path d="M10 2v7.31"/><path d="M14 9.3V1.99"/><path d="M8.5 2h7"/><path d="M14 9.3a6.5 6.5 0 1 1-4 0"/><path d="M5.52 16h12.96"/></svg>`,
-      refresh: `<svg ${s}><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>`,
-      chart: `<svg ${s}><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>`,
-      droplet: `<svg ${s}><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>`,
-      clock: `<svg ${s}><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>`,
-      checklist: `<svg ${s}><path d="m9 11 3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>`,
+      /* 1. Viên nang & viên nén dược lý (duotone) */
+      pill: `<svg ${s}><path d="M5.5 13.5 10.5 18.5a4.95 4.95 0 0 1-7-7l2 2Z" ${f}/><path d="m10.5 20.5 9.5-9.5a4.6 4.6 0 1 0-6.5-6.5L4 14a4.6 4.6 0 1 0 6.5 6.5Z"/><path d="m8.8 9.2 6.2 6.2"/><circle cx="18.5" cy="18.5" r="3" ${f}/><circle cx="18.5" cy="18.5" r="3"/></svg>`,
+      /* 2. Màng tế bào kép (duotone) */
+      layers: `<svg ${s}><polygon points="12 2.5 2.5 7.2 12 12 21.5 7.2 12 2.5" ${f}/><polygon points="12 2.5 2.5 7.2 12 12 21.5 7.2 12 2.5"/><polyline points="2.5 12.2 12 17 21.5 12.2"/><polyline points="2.5 17 12 21.5 21.5 17"/></svg>`,
+      /* 3. Ống tiêm thú y & giọt thuốc (duotone) */
+      syringe: `<svg ${s}><path d="m13.5 6.5 4 4-6.8 6.8a2 2 0 0 1-2.8 0l-1.2-1.2a2 2 0 0 1 0-2.8Z" ${f}/><path d="m18 2 4 4"/><path d="m17 7 3-3"/><path d="M19 9 8.7 19.3a2.2 2.2 0 0 1-3.1 0l-.9-.9a2.2 2.2 0 0 1 0-3.1L15 5"/><path d="m10 10 3.5 3.5"/><path d="m5 19-2.8 2.8"/><path d="m14 4 6 6"/><path d="M20.5 15.5c0 1.4-1.1 2.5-2.5 2.5s-2.5-1.1-2.5-2.5c0-1.2 2.5-4 2.5-4s2.5 2.8 2.5 4Z" ${f}/></svg>`,
+      /* 4. Thước đo cỡ kim Gauge (duotone) */
+      ruler: `<svg ${s}><path d="M21 15.2a2.2 2.2 0 0 1 0 3.1l-2.7 2.7a2.2 2.2 0 0 1-3.1 0L3 8.8a2.2 2.2 0 0 1 0-3.1L5.7 3a2.2 2.2 0 0 1 3.1 0Z" ${f}/><path d="M21 15.2a2.2 2.2 0 0 1 0 3.1l-2.7 2.7a2.2 2.2 0 0 1-3.1 0L3 8.8a2.2 2.2 0 0 1 0-3.1L5.7 3a2.2 2.2 0 0 1 3.1 0Z"/><path d="m14.5 12.5 2-2"/><path d="m11.5 9.5 2-2"/><path d="m8.5 6.5 2-2"/><path d="m17.5 15.5 2-2"/></svg>`,
+      /* 5. Bình tam giác & dung dịch chuyển hóa (duotone) */
+      flask: `<svg ${s}><path d="M6.2 15.5h11.6l1.7 3.4A2.2 2.2 0 0 1 17.5 22h-11a2.2 2.2 0 0 1-2-3.1Z" ${f}/><path d="M9.5 2.5v6.2L4.7 18.6A2.2 2.2 0 0 0 6.7 21.8h10.6a2.2 2.2 0 0 0 2-3.2L14.5 8.7V2.5"/><path d="M8 2.5h8"/><path d="M6.5 15.5h11"/></svg>`,
+      /* 6. Vòng tuần hoàn gan – ruột (duotone) */
+      refresh: `<svg ${s}><circle cx="12" cy="12" r="6.5" ${f}/><path d="M3.5 12A8.5 8.5 0 0 1 18 6l2.5 2.3"/><path d="M20.5 3.5v4.8h-4.8"/><path d="M20.5 12A8.5 8.5 0 0 1 6 18l-2.5-2.3"/><path d="M3.5 20.5v-4.8h4.8"/></svg>`,
+      /* 7. Biểu đồ AUC sinh khả dụng (duotone) */
+      chart: `<svg ${s}><path d="M4 20V14l4.5-4.5 4 3.5L19 7v13Z" ${f}/><path d="M3.5 3.5v17h17"/><path d="m6.5 15.5 3.8-4 3.2 2.8 5.5-6.3"/></svg>`,
+      /* 8. Giọt phân bố Vd (duotone) */
+      droplet: `<svg ${s}><path d="M12 3.2 17.4 8.6a7.6 7.6 0 1 1-10.8 0Z" ${f}/><path d="M12 3.2 17.4 8.6a7.6 7.6 0 1 1-10.8 0Z"/><path d="M9.5 14.5a2.5 2.5 0 0 0 2.5 2.5"/></svg>`,
+      /* 9. Đồng hồ bán thải t½ (duotone) */
+      clock: `<svg ${s}><circle cx="12" cy="12" r="9.2" ${f}/><circle cx="12" cy="12" r="9.2"/><polyline points="12 6.8 12 12 15.8 14"/></svg>`,
+      /* 10. Hồ sơ kê đơn thú y (duotone) */
+      checklist: `<svg ${s}><rect x="5" y="4.5" width="14" height="17" rx="2" ${f}/><rect x="5" y="4.5" width="14" height="17" rx="2"/><path d="M9 3h6v3H9z"/><path d="m8.8 11.5 1.7 1.7 3.8-3.8"/><line x1="8.8" y1="17" x2="15.2" y2="17"/></svg>`,
       check: `<svg ${s}><polyline points="20 6 9 17 4 12"/></svg>`,
-      lock: `<svg ${s}><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>`
+      lock: `<svg ${s}><rect width="16" height="10" x="4" y="11" rx="2" ${f}/><rect width="16" height="10" x="4" y="11" rx="2"/><path d="M7.5 11V7.5a4.5 4.5 0 0 1 9 0V11"/></svg>`
     };
     return icons[name] || icons.pill;
   }
