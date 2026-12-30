@@ -22,7 +22,7 @@ window.VETNOTE_COURSES = [
     id: "duoc-ly-thu-y",
     code: "DLTY",
     title: "Dược lý thú y",
-    image: "images/course-pharmacology.png",
+    image: "images/course-pharmacology.png?v=20261230fix4",
     weeks: [
       {
         week: "Tuần 1",
@@ -93,7 +93,7 @@ window.VETNOTE_COURSES = [
     id: "sinh-ly-benh-thu-y",
     code: "SLBTY",
     title: "Sinh lý bệnh thú y",
-    image: "images/course-pathophysiology.png",
+    image: "images/course-pathophysiology.png?v=20261230fix4",
     weeks: [],
     schedule: [],
     books: []
