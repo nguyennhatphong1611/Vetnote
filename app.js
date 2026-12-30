@@ -892,6 +892,7 @@
     }
     const guestAllowed =
       page === "home" ||
+      page === "announcements" ||
       page === "courses" ||
       page === "exams" ||
       page === "booking";
@@ -932,6 +933,9 @@
       case "home":
         renderHome();
         break;
+      case "announcements":
+        renderAnnouncementsPage();
+        break;
       case "courses":
         renderCoursesPage();
         break;
@@ -957,20 +961,34 @@
 
   // ================= PAGE 1: HOME =================
   function renderHome() {
-    renderAnnouncements("home-announcements", false);
+    renderAnnouncements("home-announcements", false, { limit: 3, showViewAll: true });
     renderCourseCards("home-courses", window.VETNOTE_COURSES || []);
     renderHomeExamHistory();
     renderHomeWrongQuestions();
   }
 
-  function renderAnnouncements(containerId, allowDelete) {
+  function renderAnnouncementsPage() {
+    const list = readStore(STORAGE_KEYS.ANNOUNCEMENTS, []);
+    const countEl = document.getElementById("announcements-total-count");
+    if (countEl) {
+      countEl.textContent = `${list.length} thông báo`;
+    }
+    renderAnnouncements("all-announcements-list", false);
+  }
+
+  function renderAnnouncements(containerId, allowDelete, options) {
     const el = document.getElementById(containerId);
+    if (!el) return;
     const list = readStore(STORAGE_KEYS.ANNOUNCEMENTS, []);
     if (!list.length) {
       el.innerHTML = `<div class="empty-quiet">Chưa có thông báo mới.</div>`;
       return;
     }
-    el.innerHTML = list
+    const limit = options && options.limit ? options.limit : 0;
+    const hasMore = limit > 0 && list.length > limit;
+    const visibleList = hasMore ? list.slice(0, limit) : list;
+
+    const rowsHtml = visibleList
       .map(
         (item) => `
       <div class="notice-row">
@@ -990,6 +1008,26 @@
       </div>`
       )
       .join("");
+
+    const viewAllHtml =
+      hasMore && options && options.showViewAll
+        ? `<div class="notice-view-all-wrap">
+            <button type="button" class="notice-view-all-btn" data-open-announcements>
+              <span>Xem tất cả</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="12" y1="5" x2="12" y2="19"></line>
+                <polyline points="19 12 12 19 5 12"></polyline>
+              </svg>
+            </button>
+          </div>`
+        : "";
+
+    el.innerHTML = rowsHtml + viewAllHtml;
+
+    const viewAllBtn = el.querySelector("[data-open-announcements]");
+    if (viewAllBtn) {
+      viewAllBtn.addEventListener("click", () => navigateTo("announcements"));
+    }
 
     if (allowDelete) {
       el.querySelectorAll("[data-del-notice]").forEach((btn) => {
@@ -2325,7 +2363,7 @@
     }
   }
 
-  // ================= HOME QUICK SEARCH =================
+  // ================= HOME QUICK SEARCH (GOOGLE STYLE) =================
   function normalizeQuickSearch(str) {
     return String(str || "")
       .toLowerCase()
@@ -2341,12 +2379,14 @@
     const items = [];
     const courses = window.VETNOTE_COURSES || [];
     courses.forEach((c) => {
+      const aliases = [c.title];
+      if (c.code) aliases.push(c.code);
+      if (c.id === "duoc-ly-thu-y") aliases.push("Dược lý");
+      if (c.id === "sinh-ly-benh-thu-y") aliases.push("Sinh lý bệnh");
       items.push({
         id: `course-${c.id}`,
-        type: "Môn học",
         title: c.title,
-        desc: `${c.code || ""} - Bài giảng tương tác, đề thi và tài liệu môn học`,
-        keywords: `${c.title} ${c.code || ""} khoa hoc mon hoc bai giang ${c.id}`,
+        aliases,
         run: () => openCourseDetail(c.id)
       });
     });
@@ -2354,42 +2394,38 @@
     items.push(
       {
         id: "page-courses",
-        type: "Trang",
         title: "Khóa học",
-        desc: "Danh sách tất cả môn học và đăng ký học phần",
-        keywords: "khoa hoc mon hoc dang ky mon hoc phan courses",
+        aliases: ["Khóa học", "Môn học", "Courses"],
         run: () => navigateTo("courses")
       },
       {
         id: "page-exams",
-        type: "Ôn thi",
-        title: "Thi thử & Ngân hàng đề thi",
-        desc: "Làm đề trắc nghiệm bấm giờ, chấm điểm tự động và xem câu hay sai",
-        keywords: "thi thu de thi on thi trac nghiem kiem tra bai thi exams",
+        title: "Thi thử",
+        aliases: ["Thi thử", "Đề thi", "Ôn thi", "Trắc nghiệm", "Exams"],
         run: () => navigateTo("exams")
       },
       {
         id: "page-booking",
-        type: "Trang",
         title: "Đặt lịch học",
-        desc: "Đăng ký lịch học trực tiếp, online hoặc tự học theo chuyên đề",
-        keywords: "dat lich hoc dang ky lich hoc thoi khoa bieu booking",
+        aliases: ["Đặt lịch học", "Đặt lịch", "Lịch học", "Booking"],
         run: () => navigateTo("booking")
       },
       {
         id: "page-profile",
-        type: "Trang",
-        title: "Hồ sơ cá nhân",
-        desc: "Đổi màu giao diện 8 tông màu, ảnh đại diện, mật khẩu và cài đặt AI",
-        keywords: "ho so ca nhan avatar anh dai dien doi mau giao dien theme mat khau profile",
+        title: "Hồ sơ",
+        aliases: ["Hồ sơ", "Hồ sơ cá nhân", "Tài khoản", "Profile"],
         run: () => navigateTo("profile")
       },
       {
+        id: "page-announcements",
+        title: "Thông báo",
+        aliases: ["Thông báo", "Tất cả thông báo", "Tin tức"],
+        run: () => navigateTo("announcements")
+      },
+      {
         id: "course-books",
-        type: "Tài liệu",
-        title: "Sách tham khảo Dược lý thú y",
-        desc: "Giáo trình Phạm Khắc Hiếu, Katzung, Plumb's và hướng dẫn đọc",
-        keywords: "sach tham khao giao trinh tai lieu doc sach katzung plumb pham khac hieu",
+        title: "Sách tham khảo",
+        aliases: ["Sách tham khảo", "Sách", "Giáo trình", "Sách Dược lý thú y"],
         run: () => {
           state.activeCourseTab = "books";
           openCourseDetail("duoc-ly-thu-y");
@@ -2397,10 +2433,8 @@
       },
       {
         id: "home-comments",
-        type: "Mục",
-        title: "Bình luận & Góp ý",
-        desc: "Thảo luận bài học, phản hồi và góp ý cùng giảng viên",
-        keywords: "binh luan gop y comment thao luan bao loi lien he",
+        title: "Bình luận",
+        aliases: ["Bình luận", "Góp ý", "Comment"],
         run: () => {
           navigateTo("home");
           const target = document.getElementById("home-comments-section") || document.querySelector(".comments-block, .footer-band");
@@ -2409,10 +2443,8 @@
       },
       {
         id: "ai-ponpon",
-        type: "Trợ lý",
-        title: "Trợ lý Pòn Pon AI",
-        desc: "Hỏi đáp nhanh về cách dùng VetNote và kiến thức Thú y",
-        keywords: "pon pon ai tro ly hoi dap chatbot gemini",
+        title: "Pòn Pon AI",
+        aliases: ["Pòn Pon AI", "Pòn Pon", "Trợ lý AI", "AI"],
         run: () => {
           const toggleBtn = document.getElementById("vn-ai-toggle") || document.querySelector(".vn-ai-launcher");
           if (toggleBtn) toggleBtn.click();
@@ -2424,10 +2456,8 @@
     exams.forEach((ex) => {
       items.push({
         id: `exam-${ex.id}`,
-        type: "Đề thi",
         title: ex.title,
-        desc: `Đề thi thử ${ex.durationMinutes || 30} phút - ${(ex.questions || []).length} câu hỏi`,
-        keywords: `${ex.title} de thi thi thu on thi ${ex.courseId || ""}`,
+        aliases: [ex.title],
         run: () => navigateTo("exams")
       });
     });
@@ -2435,10 +2465,8 @@
     if (state.currentUser && state.currentUser.role === "instructor") {
       items.push({
         id: "page-instructor",
-        type: "Quản lý",
         title: "Quản lý giảng viên",
-        desc: "Danh sách sinh viên, bảng điểm và lịch học đăng ký",
-        keywords: "quan ly giang vien admin sinh vien bang diem",
+        aliases: ["Quản lý giảng viên", "Giảng viên", "Admin"],
         run: () => navigateTo("instructor")
       });
     }
@@ -2459,55 +2487,80 @@
 
     function closeDropdown() {
       dropdown.hidden = true;
+      shell.classList.remove("is-open");
       input.setAttribute("aria-expanded", "false");
       activeIndex = -1;
+      currentMatches = [];
     }
 
     function filterMatches(rawQuery) {
       const q = normalizeQuickSearch(rawQuery);
+      if (!q) return [];
       const all = buildQuickSearchIndex();
-      if (!q) return all.slice(0, 6);
-      const tokens = q.split(" ").filter(Boolean);
       return all
         .map((item) => {
-          const hay = normalizeQuickSearch(`${item.title} ${item.type} ${item.desc} ${item.keywords}`);
           const titleNorm = normalizeQuickSearch(item.title);
+          const aliasNorms = (item.aliases || []).map(normalizeQuickSearch);
           let score = 0;
-          if (titleNorm === q) score += 120;
-          else if (titleNorm.startsWith(q)) score += 90;
-          else if (titleNorm.includes(q)) score += 65;
-          else if (hay.includes(q)) score += 45;
-          const allTokensHit = tokens.every((t) => hay.includes(t));
-          if (allTokensHit) score += 35 + tokens.length * 6;
+
+          if (titleNorm === q || aliasNorms.includes(q)) {
+            score = 120;
+          } else if (titleNorm.startsWith(q)) {
+            score = 100;
+          } else if (aliasNorms.some((a) => a.startsWith(q))) {
+            score = 85;
+          } else if (titleNorm.split(" ").some((w) => w.startsWith(q))) {
+            score = 60;
+          } else if (q.length >= 2 && titleNorm.includes(q)) {
+            score = 40;
+          }
           return { item, score };
         })
         .filter((entry) => entry.score > 0)
         .sort((a, b) => b.score - a.score)
-        .slice(0, 7)
+        .slice(0, 6)
         .map((entry) => entry.item);
     }
 
+    function findExactMatch(rawQuery) {
+      const q = normalizeQuickSearch(rawQuery);
+      if (!q) return null;
+      const all = buildQuickSearchIndex();
+      return (
+        all.find((item) => {
+          if (normalizeQuickSearch(item.title) === q) return true;
+          return (item.aliases || []).some((a) => normalizeQuickSearch(a) === q);
+        }) || null
+      );
+    }
+
     function renderDropdown(rawQuery) {
-      currentMatches = filterMatches(rawQuery);
-      activeIndex = currentMatches.length ? 0 : -1;
-      if (!currentMatches.length) {
-        dropdown.innerHTML = `<div class="hero-search-empty">Không tìm thấy mục phù hợp cho "${escapeHtml(rawQuery)}". Thử tìm: <strong>Dược lý thú y</strong>, <strong>Sinh lý bệnh</strong>, <strong>Thi thử</strong>, <strong>Hồ sơ</strong>.</div>`;
-      } else {
-        dropdown.innerHTML = currentMatches
-          .map(
-            (item, idx) => `
-          <button type="button" class="hero-search-option${idx === activeIndex ? " is-active" : ""}" role="option" data-search-idx="${idx}">
-            <span class="hero-search-badge">${escapeHtml(item.type)}</span>
-            <span class="hero-search-option-body">
-              <span class="hero-search-option-title">${escapeHtml(item.title)}</span>
-              <span class="hero-search-option-desc">${escapeHtml(item.desc)}</span>
-            </span>
-            <span class="hero-search-option-arrow" aria-hidden="true">→</span>
-          </button>`
-          )
-          .join("");
+      if (!rawQuery || !rawQuery.trim()) {
+        closeDropdown();
+        return;
       }
+      currentMatches = filterMatches(rawQuery);
+      activeIndex = -1;
+      if (!currentMatches.length) {
+        closeDropdown();
+        return;
+      }
+      dropdown.innerHTML = currentMatches
+        .map(
+          (item, idx) => `
+          <button type="button" class="hero-search-option" role="option" data-search-idx="${idx}">
+            <span class="hero-search-opt-icon" aria-hidden="true">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="7"></circle>
+                <line x1="20" y1="20" x2="16.65" y2="16.65"></line>
+              </svg>
+            </span>
+            <span class="hero-search-option-title">${escapeHtml(item.title)}</span>
+          </button>`
+        )
+        .join("");
       dropdown.hidden = false;
+      shell.classList.add("is-open");
       input.setAttribute("aria-expanded", "true");
     }
 
@@ -2516,8 +2569,7 @@
       opts.forEach((el, idx) => el.classList.toggle("is-active", idx === activeIndex));
     }
 
-    function executeItem(idx) {
-      const picked = currentMatches[idx];
+    function runItem(picked) {
       if (!picked) return;
       closeDropdown();
       input.value = "";
@@ -2525,27 +2577,20 @@
       picked.run();
     }
 
-    input.addEventListener("focus", () => {
-      renderDropdown(input.value);
-    });
-
     input.addEventListener("input", () => {
-      if (clearBtn) clearBtn.hidden = !input.value.trim();
+      const hasVal = Boolean(input.value.trim());
+      if (clearBtn) clearBtn.hidden = !hasVal;
       renderDropdown(input.value);
     });
 
     input.addEventListener("keydown", (e) => {
-      if (dropdown.hidden && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
-        renderDropdown(input.value);
-        return;
-      }
       if (e.key === "ArrowDown" && currentMatches.length) {
         e.preventDefault();
         activeIndex = (activeIndex + 1) % currentMatches.length;
         updateActiveVisual();
       } else if (e.key === "ArrowUp" && currentMatches.length) {
         e.preventDefault();
-        activeIndex = (activeIndex - 1 + currentMatches.length) % currentMatches.length;
+        activeIndex = activeIndex <= 0 ? currentMatches.length - 1 : activeIndex - 1;
         updateActiveVisual();
       } else if (e.key === "Escape") {
         closeDropdown();
@@ -2554,9 +2599,15 @@
 
     form.addEventListener("submit", (e) => {
       e.preventDefault();
-      if (dropdown.hidden) renderDropdown(input.value);
-      if (currentMatches.length) {
-        executeItem(activeIndex >= 0 ? activeIndex : 0);
+      if (activeIndex >= 0 && currentMatches[activeIndex]) {
+        runItem(currentMatches[activeIndex]);
+        return;
+      }
+      const exact = findExactMatch(input.value);
+      if (exact) {
+        runItem(exact);
+      } else {
+        closeDropdown();
       }
     });
 
@@ -2564,8 +2615,8 @@
       clearBtn.addEventListener("click", () => {
         input.value = "";
         clearBtn.hidden = true;
+        closeDropdown();
         input.focus();
-        renderDropdown("");
       });
     }
 
@@ -2573,21 +2624,7 @@
       const opt = e.target.closest(".hero-search-option");
       if (!opt) return;
       e.preventDefault();
-      executeItem(Number(opt.dataset.searchIdx));
-    });
-
-    shell.querySelectorAll("[data-quick-course]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        closeDropdown();
-        openCourseDetail(btn.dataset.quickCourse);
-      });
-    });
-
-    shell.querySelectorAll("[data-quick-nav]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        closeDropdown();
-        navigateTo(btn.dataset.quickNav);
-      });
+      runItem(currentMatches[Number(opt.dataset.searchIdx)]);
     });
 
     document.addEventListener("click", (e) => {

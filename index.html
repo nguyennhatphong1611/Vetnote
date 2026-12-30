@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=20261230search">
+  <link rel="stylesheet" href="style.css?v=20261230notice">
 </head>
 <body>
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
@@ -159,7 +159,7 @@
             <div class="hero-left">
               <span class="kicker hero-kicker"><span class="hero-kicker-brand">V E T N O T E</span><span class="hero-kicker-sep">-</span><span class="hero-kicker-sub">GHI CHÚ CỦA BẠN</span></span>
               <h1 id="home-greeting" class="hero-heading">Xin chào</h1>
-              <p class="hero-sub">Bài giảng tương tác theo lộ trình, ngân hàng đề thi &amp; tài liệu học tập <span class="hero-sub-accent">chuyên ngành Thú y</span>.</p>
+              <p class="hero-sub">Vững kiến thức, chắc tương lai. <span class="hero-sub-accent">Bác sĩ thú y</span> học tập ngay thôi!</p>
             </div>
             <div class="hero-right">
               <button type="button" class="btn btn-hero-primary" data-nav="booking">Đặt lịch học →</button>
@@ -172,25 +172,16 @@
           <div class="hero-search-shell" id="home-search-shell">
             <form id="home-search-form" class="hero-search-box" autocomplete="off" role="search">
               <span class="hero-search-icon" aria-hidden="true">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                   <circle cx="11" cy="11" r="7"></circle>
                   <line x1="20" y1="20" x2="16.65" y2="16.65"></line>
                 </svg>
               </span>
-              <input type="search" id="home-search-input" class="hero-search-input" placeholder="Tìm nhanh khóa học, hồ sơ, Dược lý thú y, Sinh lý bệnh, thi thử..." aria-label="Tìm kiếm nhanh trên VetNote" aria-autocomplete="list" aria-controls="home-search-dropdown" aria-expanded="false">
+              <input type="search" id="home-search-input" class="hero-search-input" placeholder="Tìm kiếm trên VetNote..." aria-label="Tìm kiếm trên VetNote" aria-autocomplete="list" aria-controls="home-search-dropdown" aria-expanded="false">
               <button type="button" id="home-search-clear" class="hero-search-clear" aria-label="Xóa từ khóa" hidden>&times;</button>
               <button type="submit" class="hero-search-submit">Tìm kiếm</button>
             </form>
             <div id="home-search-dropdown" class="hero-search-dropdown" role="listbox" hidden></div>
-            <div class="hero-search-chips" aria-label="Truy cập nhanh">
-              <span class="hero-search-chips-label">Gợi ý nhanh:</span>
-              <button type="button" class="hero-search-chip" data-quick-course="duoc-ly-thu-y">Dược lý thú y</button>
-              <button type="button" class="hero-search-chip" data-quick-course="sinh-ly-benh-thu-y">Sinh lý bệnh</button>
-              <button type="button" class="hero-search-chip" data-quick-nav="courses">Khóa học</button>
-              <button type="button" class="hero-search-chip" data-quick-nav="exams">Thi thử</button>
-              <button type="button" class="hero-search-chip" data-quick-nav="booking">Đặt lịch học</button>
-              <button type="button" class="hero-search-chip" data-quick-nav="profile">Hồ sơ</button>
-            </div>
           </div>
         </div>
 
@@ -307,6 +298,22 @@
             </div>
           </div>
         </footer>
+      </section>
+
+      <!-- ===== PAGE 1B: ALL ANNOUNCEMENTS ===== -->
+      <section id="page-announcements" class="page" hidden>
+        <div class="sub-band">
+          <div class="container">
+            <button type="button" class="text-link back-link" data-nav="home">← Quay lại Trang chủ</button>
+            <div class="page-head announcements-page-head">
+              <h1 class="page-title">Tất cả thông báo</h1>
+              <span id="announcements-total-count" class="announcements-count-pill"></span>
+            </div>
+          </div>
+        </div>
+        <div class="container section-body">
+          <div id="all-announcements-list" class="notice-feed"></div>
+        </div>
       </section>
 
       <!-- ===== PAGE 2: COURSES LIST ===== -->
@@ -565,7 +572,6 @@
                   <input type="file" id="profile-avatar-input" accept="image/*" hidden>
                   <button type="button" id="profile-avatar-remove" class="btn btn-danger-ghost btn-sm" hidden>Xóa ảnh</button>
                 </div>
-                <span class="field-hint">Ảnh tự động nén gọn để đồng bộ trên điện thoại và máy tính.</span>
               </div>
             </div>
 
@@ -617,7 +623,6 @@
           <div class="panel-ruled">
             <form id="change-password-form" class="form-stack">
               <h2>Đổi mật khẩu</h2>
-              <p class="field-hint">Mật khẩu được mã hóa một chiều (SHA-256) trước khi lưu.</p>
               <div class="field">
                 <label for="change-old-pass">Mật khẩu cũ</label>
                 <input type="password" id="change-old-pass" placeholder="Nhập mật khẩu hiện tại" autocomplete="current-password" required>
@@ -638,7 +643,6 @@
 
             <div class="profile-theme-section">
               <h2>Màu giao diện</h2>
-              <p class="field-hint">Chọn màu sắc yêu thích — tự động lưu cho tài khoản của bạn.</p>
               <div id="theme-picker" class="theme-grid">
                 <button type="button" class="theme-swatch" data-theme-choice="default"><span class="swatch-dot" style="background:#9A7150"></span>Mặc định</button>
                 <button type="button" class="theme-swatch" data-theme-choice="red"><span class="swatch-dot" style="background:#DC2626"></span>Đỏ</button>
@@ -671,9 +675,9 @@
   <script src="data.js?v=20261230fix4"></script>
   <script src="lessons-data-dlty.js?v=20261229tuan1"></script>
   <script src="lessons-map.js?v=20261230veticons"></script>
-  <script src="app.js?v=20261230search"></script>
+  <script src="app.js?v=20261230notice"></script>
   <script src="books.js?v=20261228drag"></script>
-  <script src="assistant.js?v=20261230search"></script>
+  <script src="assistant.js?v=20261230unlock"></script>
   <script src="comments.js?v=20261228auth"></script>
 </body>
 </html>

@@ -442,7 +442,7 @@
         "VetNote có 5 khu vực chính trên thanh menu:\n- **Trang chủ:** Xem nhanh khóa học, thông báo, lịch sử thi, câu hỏi hay sai và mục bình luận.\n- **Khóa học:** Xem bài giảng theo tuần, **Sách đọc thêm**, lịch học và bài kiểm tra.\n- **Thi thử:** Làm đề trắc nghiệm bấm giờ.\n- **Đặt lịch học:** Đăng ký buổi học/ôn thi theo khung giờ.\n- **Hồ sơ:** Đổi ảnh, cập nhật thông tin, đổi mật khẩu, chọn 7 màu giao diện và bật/tắt Pòn Pon AI.";
     } else {
       answer =
-        "Mình là **Pòn Pon AI** chỉ hỗ trợ hướng dẫn thao tác và tra cứu thông tin trên web **VetNote** thôi nha! Bạn có thể hỏi mình cách **đăng nhập**, xem **Khóa học / Sách đọc thêm**, làm **Thi thử**, **Đặt lịch học** hoặc chỉnh **Hồ sơ** nhé.";
+        "Hiện tại máy chủ **Pòn Pon AI** đang tạm bận một chút nên mình chưa trả lời câu hỏi này ngay được. Bạn thử gửi lại sau vài giây nhé!";
     }
 
     if (reasonCode || detailMsg) {
