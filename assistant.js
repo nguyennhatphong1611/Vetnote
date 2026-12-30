@@ -148,14 +148,14 @@
       phrases: ["cach dat lich", "dat lich hoc nhu nao", "dat lich on thi", "dang ky lich hoc"],
       keywords: ["dat lich", "lich on", "hen lich", "book"],
       answer:
-        "Để **đặt lịch học & ôn thi nhóm nhỏ**:\n- Bấm mục **Đặt lịch học** trên thanh menu (hoặc nút **Đặt lịch học & ôn thi** ở Trang chủ).\n- Chọn **môn học**, **hình thức học**, **ngày mong muốn** và **khung giờ** (Sáng / Chiều / Tối).\n- Ghi chú chuyên đề muốn ôn rồi bấm **Gửi lịch đăng ký**."
+        "Để **đặt lịch học**:\n- Bấm mục **Đặt lịch học** trên thanh menu (hoặc nút **Đặt lịch học** ở Trang chủ).\n- Chọn **môn học**, **hình thức học**, **ngày mong muốn** và **khung giờ** (Sáng / Chiều / Tối).\n- Ghi chú chuyên đề muốn học rồi bấm **Gửi lịch đăng ký**."
     },
     {
       id: "hinh-thuc-hoc",
       phrases: ["co may hinh thuc hoc", "hoc online hay offline", "hoc truc tiep", "tu hoc co bai giang"],
       keywords: ["hinh thuc", "truc tiep", "online", "tu hoc"],
       answer:
-        "Khi đặt lịch trên VetNote, bạn có thể chọn **3 hình thức học**:\n- **Học trực tiếp:** Gặp và ôn tập trực tiếp theo nhóm nhỏ.\n- **Học online:** Ôn tập từ xa qua mạng theo lịch hẹn.\n- **Tự học có bài giảng:** Tự xem tài liệu/bài giảng tương tác theo lộ trình riêng."
+        "Khi đặt lịch trên VetNote, bạn có thể chọn **3 hình thức học**:\n- **Học trực tiếp:** Gặp và trao đổi bài trực tiếp theo lịch hẹn.\n- **Học online:** Học từ xa qua mạng theo khung giờ đã đăng ký.\n- **Tự học có bài giảng:** Tự xem tài liệu/bài giảng tương tác theo lộ trình riêng."
     },
     {
       id: "doi-mau-giao-dien",
@@ -197,14 +197,14 @@
       phrases: ["web tao ra khi nao", "ai tao ra web", "vetnote la gi", "gioi thieu vetnote", "chu web la ai"],
       keywords: ["khi nao", "ai tao", "vetnote la gi", "gioi thieu", "ra doi", "nam nao"],
       answer:
-        "**VetNote** là sổ tay học tập & ôn thi nhóm nhỏ chuyên ngành **Thú y**, được xây dựng và vận hành bởi **Nguyễn Nhật Phong** (cập nhật phiên bản bản đồ tương tác **2026**). Web tập trung vào bài giảng ngắn theo lộ trình, thi thử bấm giờ, đặt lịch ôn thi và sách tham khảo chuẩn."
+        "**VetNote** là sổ tay học tập chuyên ngành **Thú y**, được xây dựng và vận hành bởi **Nguyễn Nhật Phong** (cập nhật phiên bản bản đồ tương tác **2026**). Web tập trung vào bài giảng ngắn theo lộ trình, thi thử bấm giờ, đặt lịch học và sách tham khảo chuẩn."
     },
     {
       id: "web-co-mien-phi-khong",
       phrases: ["co mat tien khong", "co ton phi khong", "mien phi khong", "hoc phi"],
       keywords: ["mien phi", "mat tien", "ton phi", "gia", "free"],
       answer:
-        "Việc **tạo tài khoản**, xem bài giảng, đọc sách tham khảo và làm **thi thử** trên **VetNote** hoàn toàn **miễn phí**. Nếu bạn đăng ký các buổi ôn thi nhóm nhỏ theo lịch riêng, vui lòng trao đổi trực tiếp với giảng viên để nắm chi tiết nhé."
+        "Việc **tạo tài khoản**, xem bài giảng, đọc sách tham khảo và làm **thi thử** trên **VetNote** hoàn toàn **miễn phí**. Nếu bạn đăng ký các buổi học theo lịch riêng, vui lòng trao đổi trực tiếp với giảng viên để nắm chi tiết nhé."
     },
     {
       id: "dung-tren-dien-thoai",
