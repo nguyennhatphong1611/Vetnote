@@ -535,44 +535,151 @@
         animation: vn-emote-pop 1.5s ease-out forwards;
       }
       .vn-bird-svg {
-        width: 68px;
-        height: 58px;
-        display: block;
+        width: 78px;
+        height: 74px;
+        display: inline-flex;
+        align-items: flex-end;
+        justify-content: center;
+        position: relative;
         overflow: visible;
         filter: drop-shadow(0 5px 9px rgba(38, 29, 23, 0.18));
         transition: transform 0.28s ease;
+      }
+      .vn-bird-svg.is-duo {
+        width: 110px;
+        height: 78px;
+      }
+      .vn-mascot-img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        display: block;
+        pointer-events: none;
+        user-select: none;
+        -webkit-user-drag: none;
+        transition: transform 0.26s ease;
+      }
+      .vn-mascot-duo {
+        width: 100%;
+        height: 100%;
+        position: relative;
+        display: flex;
+        align-items: flex-end;
+        justify-content: center;
+      }
+      .vn-mascot-duo img {
+        object-fit: contain;
+        display: block;
+        pointer-events: none;
+        user-select: none;
+        -webkit-user-drag: none;
+        transition: transform 0.32s ease;
+      }
+      /* Nai & Tho (green) */
+      .vn-duo-deer-bunny .vn-duo-a {
+        width: 64px;
+        height: 72px;
+        margin-right: -8px;
+        transform-origin: 50% 90%;
+      }
+      .vn-duo-deer-bunny .vn-duo-b {
+        width: 42px;
+        height: 50px;
+        transform-origin: 50% 90%;
+      }
+      .vn-ai-fab.is-walking:not(.is-perched) .vn-duo-deer-bunny .vn-duo-a {
+        animation: vn-deer-stride 0.58s ease-in-out infinite;
+      }
+      .vn-ai-fab.is-walking:not(.is-perched) .vn-duo-deer-bunny .vn-duo-b {
+        animation: vn-bunny-hop 0.46s ease-in-out infinite;
+      }
+      .vn-ai-fab.is-interacting:not(.is-perched) .vn-duo-deer-bunny .vn-duo-a {
+        transform: translateX(4px) rotate(6deg);
+      }
+      .vn-ai-fab.is-interacting:not(.is-perched) .vn-duo-deer-bunny .vn-duo-b {
+        transform: translateX(-4px) translateY(-3px) rotate(-6deg);
+      }
+      /* 2 Chim se xanh (blue) */
+      .vn-duo-sparrows {
+        align-items: center;
+      }
+      .vn-duo-sparrows .vn-duo-a {
+        width: 58px;
+        height: 58px;
+        transform: translateY(8px);
+        animation: vn-sparrow-a 1.45s ease-in-out infinite;
+      }
+      .vn-duo-sparrows .vn-duo-b {
+        width: 54px;
+        height: 54px;
+        margin-left: -10px;
+        transform: translateY(-10px);
+        animation: vn-sparrow-b 1.35s ease-in-out infinite;
+      }
+      .vn-ai-fab.is-interacting:not(.is-perched) .vn-duo-sparrows .vn-duo-a {
+        transform: translate(5px, 2px) rotate(8deg);
+      }
+      .vn-ai-fab.is-interacting:not(.is-perched) .vn-duo-sparrows .vn-duo-b {
+        transform: translate(-5px, -4px) rotate(-8deg);
+      }
+      /* 2 Robot (gray / white) */
+      .vn-duo-robots {
+        gap: 2px;
+        align-items: flex-end;
+      }
+      .vn-duo-robots .vn-duo-a,
+      .vn-duo-robots .vn-duo-b {
+        width: 52px;
+        height: 70px;
+        transform-origin: 50% 90%;
+      }
+      .vn-duo-robots.is-dark-theme .vn-duo-a,
+      .vn-duo-robots.is-dark-theme .vn-duo-b {
+        filter: drop-shadow(0 0 5px rgba(56, 189, 248, 0.35));
+      }
+      .vn-ai-fab.is-walking:not(.is-flying):not(.is-perched) .vn-duo-robots .vn-duo-a {
+        animation: vn-robot-step 0.48s ease-in-out infinite;
+      }
+      .vn-ai-fab.is-walking:not(.is-flying):not(.is-perched) .vn-duo-robots .vn-duo-b {
+        animation: vn-robot-step 0.48s ease-in-out 0.24s infinite;
+      }
+      .vn-ai-fab.is-flying:not(.is-perched) .vn-duo-robots .vn-duo-a {
+        animation: vn-sparrow-a 1.5s ease-in-out infinite;
+        filter: drop-shadow(0 8px 8px rgba(56, 189, 248, 0.42));
+      }
+      .vn-ai-fab.is-flying:not(.is-perched) .vn-duo-robots .vn-duo-b {
+        animation: vn-sparrow-b 1.5s ease-in-out 0.2s infinite;
+        filter: drop-shadow(0 8px 8px rgba(56, 189, 248, 0.42));
+      }
+      .vn-ai-fab.is-interacting:not(.is-perched) .vn-duo-robots .vn-duo-a {
+        transform: translateX(3px) rotate(5deg);
+      }
+      .vn-ai-fab.is-interacting:not(.is-perched) .vn-duo-robots .vn-duo-b {
+        transform: translateX(-3px) rotate(-5deg);
       }
       .vn-ai-fab.facing-right:not(.is-perched) .vn-bird-svg,
       .vn-ai-fab.is-perched .vn-bird-svg {
         transform: scaleX(-1);
       }
-      /* Leg walking swing (active only while walking) */
-      .vn-leg-a,
-      .vn-leg-b {
-        transform-box: fill-box;
-        transform-origin: 50% 0%;
+      @keyframes vn-deer-stride {
+        0%, 100% { transform: translateY(0px) rotate(-1.5deg); }
+        50% { transform: translateY(-4px) rotate(2deg); }
       }
-      .vn-ai-fab.is-walking:not(.is-perched) .vn-leg-a {
-        animation: vn-leg-swing-a 0.54s ease-in-out infinite;
+      @keyframes vn-bunny-hop {
+        0%, 100% { transform: translateY(0px) scaleY(0.96); }
+        45% { transform: translateY(-10px) scaleY(1.06); }
       }
-      .vn-ai-fab.is-walking:not(.is-perched) .vn-leg-b {
-        animation: vn-leg-swing-b 0.54s ease-in-out infinite;
+      @keyframes vn-sparrow-a {
+        0%, 100% { transform: translateY(7px) rotate(-4deg); }
+        50% { transform: translateY(-3px) rotate(4deg); }
       }
-      .vn-bird-wing-back {
-        transform-origin: 35px 25px;
-        animation: vn-wing-flap-back 0.36s ease-in-out infinite alternate;
+      @keyframes vn-sparrow-b {
+        0%, 100% { transform: translateY(-10px) rotate(4deg); }
+        50% { transform: translateY(0px) rotate(-4deg); }
       }
-      .vn-bird-wing-front {
-        transform-origin: 36px 30px;
-        animation: vn-wing-flap-front 0.36s ease-in-out infinite alternate;
-      }
-      .vn-bird-tail {
-        transform-origin: 50px 35px;
-        animation: vn-tail-wag 0.72s ease-in-out infinite alternate;
-      }
-      .vn-ai-fab.gesture-happy .vn-bird-tail,
-      .vn-ai-fab.gesture-wave .vn-bird-tail {
-        animation-duration: 0.26s;
+      @keyframes vn-robot-step {
+        0%, 100% { transform: translateY(0px) rotate(-3deg); }
+        50% { transform: translateY(-5px) rotate(3deg); }
       }
       .vn-ai-fab-label {
         display: inline-flex;
@@ -930,9 +1037,18 @@
           bottom: 66px;
         }
         .vn-bird-svg {
-          width: 60px;
-          height: 52px;
+          width: 64px;
+          height: 60px;
         }
+        .vn-bird-svg.is-duo {
+          width: 90px;
+          height: 64px;
+        }
+        .vn-duo-deer-bunny .vn-duo-a { width: 52px; height: 58px; }
+        .vn-duo-deer-bunny .vn-duo-b { width: 34px; height: 42px; }
+        .vn-duo-sparrows .vn-duo-a { width: 48px; height: 48px; }
+        .vn-duo-sparrows .vn-duo-b { width: 44px; height: 44px; }
+        .vn-duo-robots .vn-duo-a, .vn-duo-robots .vn-duo-b { width: 42px; height: 58px; }
         .vn-ai-panel {
           right: 0;
           left: 0;
@@ -953,187 +1069,68 @@
     return t === "black" ? "gray" : t;
   }
 
+  const SPRITE_VER = "?v=20261230m1";
+  const PONPON_SPRITES = {
+    doberman: {
+      walk: "images/ponpon/doberman-walk.png" + SPRITE_VER,
+      idle: [
+        { src: "images/ponpon/doberman-sit.png" + SPRITE_VER, emote: "♥" },
+        { src: "images/ponpon/doberman-wave.png" + SPRITE_VER, emote: "♪" },
+        { src: "images/ponpon/doberman-stretch.png" + SPRITE_VER, emote: "✦" },
+        { src: "images/ponpon/doberman-sleep.png" + SPRITE_VER, emote: "Zzz" },
+        { src: "images/ponpon/doberman-happy.png" + SPRITE_VER, emote: "♥" }
+      ]
+    },
+    cat: {
+      main: "images/ponpon/cat-pink-red.png" + SPRITE_VER
+    },
+    chick: {
+      walk: "images/ponpon/chick-walk.png" + SPRITE_VER,
+      look: "images/ponpon/chick-look.png" + SPRITE_VER,
+      shock: "images/ponpon/chick-shock.png" + SPRITE_VER
+    },
+    deerBunny: {
+      deer: "images/ponpon/deer-only.png" + SPRITE_VER,
+      bunny: "images/ponpon/bunny-only.png" + SPRITE_VER
+    },
+    sparrows: {
+      a: "images/ponpon/sparrow-blue-1.png" + SPRITE_VER,
+      b: "images/ponpon/sparrow-blue-2.png" + SPRITE_VER
+    },
+    robot: {
+      normal: "images/ponpon/robot-normal.png" + SPRITE_VER,
+      walk: "images/ponpon/robot-walk.png" + SPRITE_VER,
+      angry: "images/ponpon/robot-angry.png" + SPRITE_VER,
+      deny: "images/ponpon/robot-deny.png" + SPRITE_VER,
+      dizzy: "images/ponpon/robot-dizzy.png" + SPRITE_VER
+    }
+  };
+
   function getMascotSvg(theme) {
     // All mascots face LEFT by default (flipped via scaleX(-1) when moving right or perched)
     if (theme === "red") {
-      // Mèo đỏ bốc lửa (kiểu Mèo Anh lông ngắn)
-      return `
-        <svg class="vn-bird-svg" viewBox="0 0 72 62" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-          <g class="vn-bird-tail">
-            <path d="M51 42 C63 38, 66 24, 58 20 C60 28, 56 35, 48 37 Z" fill="#B91C1C" />
-            <path d="M58 20 C62 15, 67 16, 65 23 C63 21, 61 21, 58 20 Z" fill="#F97316" />
-          </g>
-          <g class="vn-leg-b"><rect x="31" y="50" width="5" height="8" rx="2.5" fill="#991B1B" /></g>
-          <g class="vn-leg-a"><rect x="44" y="50" width="5" height="8" rx="2.5" fill="#991B1B" /></g>
-          <ellipse cx="38" cy="43" rx="16" ry="11.5" fill="#DC2626" />
-          <ellipse cx="33" cy="46" rx="9" ry="6.5" fill="#FCA5A5" opacity="0.65" />
-          <circle cx="24" cy="27" r="13.5" fill="#DC2626" />
-          <polygon points="15,17 17,5 25,14" fill="#DC2626" />
-          <polygon points="17.5,15.5 18.8,8.5 23.2,14" fill="#FCA5A5" />
-          <polygon points="29,15 35,5 37,18" fill="#B91C1C" />
-          <polygon points="31,15 34.2,9 35.4,16" fill="#FCA5A5" />
-          <ellipse cx="19" cy="27.5" rx="2.6" ry="2.2" fill="#FEF08A" />
-          <ellipse cx="18.6" cy="27.5" rx="1" ry="1.8" fill="#1F1916" />
-          <ellipse cx="27" cy="27.5" rx="2.4" ry="2.1" fill="#FEF08A" />
-          <ellipse cx="26.6" cy="27.5" rx="0.9" ry="1.7" fill="#1F1916" />
-          <polygon points="21,31.5 23.2,33.5 25,31.5" fill="#7F1D1D" />
-          <path d="M23.2 33.5 C21.5 35.5, 19.5 35, 19 33.5 M23.2 33.5 C24.8 35.5, 26.8 35, 27.2 33.5" stroke="#450A0A" stroke-width="1.2" stroke-linecap="round" />
-          <path d="M12 31 L6 30 M12 33.5 L6.5 35" stroke="#7F1D1D" stroke-width="1.1" stroke-linecap="round" />
-          <g class="vn-leg-a"><rect x="26" y="50" width="5.5" height="8" rx="2.7" fill="#B91C1C" /></g>
-          <g class="vn-leg-b"><rect x="39" y="50" width="5.5" height="8" rx="2.7" fill="#B91C1C" /></g>
-          <path d="M21 15 C22 10, 26 9, 27 14 C25 13, 23 13, 21 15 Z" fill="#F97316" />
-        </svg>`;
+      // Mèo lông xù đỏ & hồng nhạt
+      return `<span class="vn-bird-svg" data-mascot="cat" aria-hidden="true"><img class="vn-mascot-img" id="vn-mascot-img-a" src="${PONPON_SPRITES.cat.main}" alt="" draggable="false"></span>`;
     }
     if (theme === "yellow") {
-      // Gà con chíp chíp
-      return `
-        <svg class="vn-bird-svg" viewBox="0 0 72 62" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-          <path d="M29 12 C28 6, 33 5, 34 11 C36 6, 40 7, 38 13" fill="#F97316" />
-          <g class="vn-leg-b">
-            <path d="M41 50 L41 57 M41 57 L37 58 M41 57 L44 57" stroke="#EA580C" stroke-width="2.2" stroke-linecap="round" />
-          </g>
-          <ellipse cx="36" cy="36" rx="18" ry="16" fill="#FACC15" />
-          <ellipse cx="31" cy="40" rx="11" ry="9" fill="#FEF08A" />
-          <circle cx="26" cy="24" r="11.5" fill="#FACC15" />
-          <polygon points="15,24 6,27.5 15.5,31" fill="#F97316" />
-          <circle cx="22" cy="22.5" r="2.5" fill="#1F1916" />
-          <circle cx="21.2" cy="21.7" r="0.9" fill="#FFFFFF" />
-          <ellipse cx="26.5" cy="27.5" rx="3" ry="1.7" fill="#FB923C" opacity="0.7" />
-          <g class="vn-bird-wing-front">
-            <path d="M35 32 C44 26, 52 33, 47 41 C43 44, 37 42, 34 37 Z" fill="#EAB308" />
-          </g>
-          <g class="vn-leg-a">
-            <path d="M31 50 L29 57 M29 57 L25 57 M29 57 L32 58" stroke="#EA580C" stroke-width="2.2" stroke-linecap="round" />
-          </g>
-        </svg>`;
+      // Gà con tròn mập (đi ngang, ngó nghiêng, giật mình bất ngờ)
+      return `<span class="vn-bird-svg" data-mascot="chick" aria-hidden="true"><img class="vn-mascot-img" id="vn-mascot-img-a" src="${PONPON_SPRITES.chick.walk}" alt="" draggable="false"></span>`;
     }
     if (theme === "green") {
-      // Báo đốm đáng yêu
-      return `
-        <svg class="vn-bird-svg" viewBox="0 0 72 62" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-          <g class="vn-bird-tail">
-            <path d="M51 42 C63 40, 67 28, 60 22" stroke="#D97706" stroke-width="5" stroke-linecap="round" />
-            <circle cx="60" cy="23" r="2.2" fill="#451A03" />
-            <circle cx="61.5" cy="31" r="2" fill="#451A03" />
-          </g>
-          <g class="vn-leg-b"><rect x="32" y="50" width="5" height="8" rx="2.5" fill="#B45309" /></g>
-          <g class="vn-leg-a"><rect x="45" y="50" width="5" height="8" rx="2.5" fill="#B45309" /></g>
-          <ellipse cx="38" cy="43" rx="16.5" ry="11.5" fill="#F59E0B" />
-          <circle cx="38" cy="39" r="2.3" fill="#451A03" />
-          <circle cx="45" cy="42" r="2.5" fill="#451A03" />
-          <circle cx="33" cy="46" r="2" fill="#451A03" />
-          <circle cx="41" cy="47" r="1.9" fill="#451A03" />
-          <circle cx="24" cy="26" r="12.5" fill="#F59E0B" />
-          <circle cx="15" cy="17" r="4.5" fill="#D97706" />
-          <circle cx="15" cy="17" r="2.2" fill="#FDE68A" />
-          <circle cx="32" cy="17" r="4.5" fill="#D97706" />
-          <circle cx="32" cy="17" r="2.2" fill="#FDE68A" />
-          <circle cx="23" cy="20" r="1.6" fill="#451A03" />
-          <circle cx="27.5" cy="22" r="1.4" fill="#451A03" />
-          <ellipse cx="21" cy="31" rx="6" ry="4" fill="#FEF3C7" />
-          <circle cx="19" cy="25.5" r="2.2" fill="#1F1916" />
-          <circle cx="18.3" cy="24.8" r="0.8" fill="#FFFFFF" />
-          <circle cx="26.5" cy="25.5" r="2.1" fill="#1F1916" />
-          <circle cx="25.8" cy="24.8" r="0.8" fill="#FFFFFF" />
-          <ellipse cx="21" cy="30" rx="2.1" ry="1.4" fill="#451A03" />
-          <path d="M21 31.4 C19.5 33, 18 32.8, 17.5 31.8 M21 31.4 C22.5 33, 24 32.8, 24.5 31.8" stroke="#451A03" stroke-width="1.2" stroke-linecap="round" />
-          <g class="vn-leg-a"><rect x="26" y="50" width="5.5" height="8" rx="2.7" fill="#D97706" /></g>
-          <g class="vn-leg-b"><rect x="40" y="50" width="5.5" height="8" rx="2.7" fill="#D97706" /></g>
-        </svg>`;
+      // Nai và Thỏ đi chung & tương tác với nhau
+      return `<span class="vn-bird-svg is-duo" data-mascot="deer-bunny" aria-hidden="true"><span class="vn-mascot-duo vn-duo-deer-bunny"><img class="vn-duo-a" id="vn-mascot-img-a" src="${PONPON_SPRITES.deerBunny.deer}" alt="" draggable="false"><img class="vn-duo-b" id="vn-mascot-img-b" src="${PONPON_SPRITES.deerBunny.bunny}" alt="" draggable="false"></span></span>`;
     }
     if (theme === "blue") {
-      // Chim Pòn Pon (bay lơ lửng)
-      return `
-        <svg class="vn-bird-svg" viewBox="0 0 72 62" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-          <g class="vn-bird-wing-back">
-            <path d="M33 25 C40 8, 56 8, 55 21 C54 27, 44 29, 35 28 Z" fill="#1D4ED8" />
-          </g>
-          <g class="vn-bird-tail">
-            <path d="M49 34 L65 27 L62 36 L67 42 L49 40 Z" fill="#1D4ED8" />
-          </g>
-          <ellipse cx="35" cy="36" rx="18" ry="14.5" fill="#3B82F6" />
-          <path d="M20 38 C23 48, 39 50, 48 43 C42 44, 28 43, 20 38 Z" fill="#EFF6FF" />
-          <circle cx="23" cy="25" r="11.5" fill="#3B82F6" />
-          <path d="M12 24 L4 27.5 L12.5 30 Z" fill="#F59E0B" />
-          <circle cx="19.5" cy="23.5" r="2.4" fill="#1F1916" />
-          <circle cx="18.7" cy="22.7" r="0.85" fill="#FFFFFF" />
-          <ellipse cx="23.5" cy="28" rx="2.6" ry="1.5" fill="#F9A8A8" opacity="0.85" />
-          <g class="vn-bird-wing-front">
-            <path d="M33 30 C42 15, 58 18, 55 31 C52 38, 40 39, 32 35 Z" fill="#60A5FA" stroke="#1D4ED8" stroke-width="1.2" />
-          </g>
-          <path d="M30 49 L28 54 M38 49 L39 54" stroke="#D97706" stroke-width="2" stroke-linecap="round" />
-        </svg>`;
+      // 2 con chim sẻ xanh bay chung tương tác
+      return `<span class="vn-bird-svg is-duo" data-mascot="sparrows" aria-hidden="true"><span class="vn-mascot-duo vn-duo-sparrows"><img class="vn-duo-a" id="vn-mascot-img-a" src="${PONPON_SPRITES.sparrows.a}" alt="" draggable="false"><img class="vn-duo-b" id="vn-mascot-img-b" src="${PONPON_SPRITES.sparrows.b}" alt="" draggable="false"></span></span>`;
     }
-    if (theme === "gray") {
-      // Robot Đen (slate chuyên nghiệp)
-      return `
-        <svg class="vn-bird-svg" viewBox="0 0 72 62" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-          <line x1="36" y1="6" x2="36" y2="14" stroke="#52525B" stroke-width="2.5" stroke-linecap="round" />
-          <circle cx="36" cy="5.5" r="3" fill="#38BDF8" />
-          <rect x="19" y="14" width="34" height="22" rx="7" fill="#27272A" stroke="#52525B" stroke-width="1.5" />
-          <rect x="23.5" y="19" width="25" height="11" rx="4" fill="#18181B" />
-          <circle cx="29" cy="24.5" r="2.7" fill="#38BDF8" />
-          <circle cx="40.5" cy="24.5" r="2.7" fill="#38BDF8" />
-          <rect x="14" y="21" width="5" height="8" rx="2" fill="#52525B" />
-          <rect x="53" y="21" width="5" height="8" rx="2" fill="#52525B" />
-          <rect x="23" y="38" width="26" height="13" rx="4.5" fill="#3F3F46" />
-          <rect x="31" y="42" width="10" height="5" rx="2" fill="#38BDF8" opacity="0.85" />
-          <g class="vn-leg-a"><rect x="26" y="50" width="6.5" height="8.5" rx="2.2" fill="#27272A" /></g>
-          <g class="vn-leg-b"><rect x="39.5" y="50" width="6.5" height="8.5" rx="2.2" fill="#27272A" /></g>
-        </svg>`;
+    if (theme === "gray" || theme === "white") {
+      // 2 con robot có bụng đồng hồ, tay, 2 chân nhỏ — biết đi & biết bay, đủ 4 biểu cảm
+      const darkCls = theme === "gray" ? " is-dark-theme" : "";
+      return `<span class="vn-bird-svg is-duo" data-mascot="robots" aria-hidden="true"><span class="vn-mascot-duo vn-duo-robots${darkCls}"><img class="vn-duo-a" id="vn-mascot-img-a" src="${PONPON_SPRITES.robot.normal}" alt="" draggable="false"><img class="vn-duo-b" id="vn-mascot-img-b" src="${PONPON_SPRITES.robot.walk}" alt="" draggable="false"></span></span>`;
     }
-    if (theme === "white") {
-      // Robot Trắng (chuyên nghiệp tinh khôi)
-      return `
-        <svg class="vn-bird-svg" viewBox="0 0 72 62" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-          <line x1="36" y1="6" x2="36" y2="14" stroke="#94A3B8" stroke-width="2.5" stroke-linecap="round" />
-          <circle cx="36" cy="5.5" r="3" fill="#2563EB" />
-          <rect x="19" y="14" width="34" height="22" rx="7" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.6" />
-          <rect x="23.5" y="19" width="25" height="11" rx="4" fill="#0F172A" />
-          <circle cx="29" cy="24.5" r="2.7" fill="#60A5FA" />
-          <circle cx="40.5" cy="24.5" r="2.7" fill="#60A5FA" />
-          <rect x="14" y="21" width="5" height="8" rx="2" fill="#CBD5E1" />
-          <rect x="53" y="21" width="5" height="8" rx="2" fill="#CBD5E1" />
-          <rect x="23" y="38" width="26" height="13" rx="4.5" fill="#F1F5F9" stroke="#94A3B8" stroke-width="1.3" />
-          <rect x="31" y="42" width="10" height="5" rx="2" fill="#2563EB" opacity="0.85" />
-          <g class="vn-leg-a"><rect x="26" y="50" width="6.5" height="8.5" rx="2.2" fill="#CBD5E1" stroke="#64748B" stroke-width="1" /></g>
-          <g class="vn-leg-b"><rect x="39.5" y="50" width="6.5" height="8.5" rx="2.2" fill="#CBD5E1" stroke="#64748B" stroke-width="1" /></g>
-        </svg>`;
-    }
-    // Default: Cún Doberman nâu lớn, chững chạc
-    return `
-      <svg class="vn-bird-svg" viewBox="0 0 72 62" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-        <g class="vn-bird-tail">
-          <path d="M51 39 L60 33" stroke="#3E2723" stroke-width="4" stroke-linecap="round" />
-        </g>
-        <g class="vn-leg-b">
-          <rect x="32" y="43" width="4.5" height="14.5" rx="2.2" fill="#3E2723" />
-          <rect x="32" y="53.5" width="4.5" height="4" rx="1.8" fill="#A47B52" />
-        </g>
-        <g class="vn-leg-a">
-          <rect x="49" y="43" width="4.5" height="14.5" rx="2.2" fill="#3E2723" />
-          <rect x="49" y="53.5" width="4.5" height="4" rx="1.8" fill="#A47B52" />
-        </g>
-        <path d="M24 31 L50 32 C54 32, 56 38, 52 44 L25 45 Z" fill="#4E342E" />
-        <path d="M24 31 C20 31, 19 39, 25 45 L33 44 C31 38, 30 33, 24 31 Z" fill="#9A7150" />
-        <path d="M20 26 L21 15 L31 15 L30 28 Z" fill="#4E342E" />
-        <polygon points="21,17 17,4 25,13" fill="#3E2723" />
-        <polygon points="27,16 32,4 32,17" fill="#3E2723" />
-        <path d="M22 20 L10 23 L10 29 L22 29 Z" fill="#4E342E" />
-        <path d="M10 26 L19 26 L19 29 L11 29 Z" fill="#C49A6C" />
-        <circle cx="10.5" cy="24.5" r="2.1" fill="#1F1916" />
-        <circle cx="20.5" cy="21" r="1.8" fill="#1F1916" />
-        <circle cx="19.9" cy="20.5" r="0.6" fill="#FFFFFF" />
-        <rect x="20" y="28.5" width="12" height="3.2" rx="1.6" fill="#9A7150" />
-        <g class="vn-leg-a">
-          <rect x="26" y="43" width="5" height="15" rx="2.2" fill="#4E342E" />
-          <rect x="26" y="54" width="5" height="4" rx="1.8" fill="#C49A6C" />
-        </g>
-        <g class="vn-leg-b">
-          <rect x="44" y="43" width="5" height="15" rx="2.2" fill="#4E342E" />
-          <rect x="44" y="54" width="5" height="4" rx="1.8" fill="#C49A6C" />
-        </g>
-      </svg>`;
+    // Default: Doberman con với đủ 6 cử chỉ sinh động
+    return `<span class="vn-bird-svg" data-mascot="doberman" aria-hidden="true"><img class="vn-mascot-img" id="vn-mascot-img-a" src="${PONPON_SPRITES.doberman.idle[0].src}" alt="" draggable="false"></span>`;
   }
 
   function createWidget() {
@@ -1197,6 +1194,65 @@
     let birdSvg = fab.querySelector(".vn-bird-svg");
     let currentMascotTheme = "";
 
+    function setMascotSpriteState(mode) {
+      const theme = currentMascotTheme || getActiveTheme();
+      const imgA = document.getElementById("vn-mascot-img-a");
+      const imgB = document.getElementById("vn-mascot-img-b");
+      fab.classList.remove("is-interacting");
+
+      if (theme === "default" && imgA) {
+        if (mode === "walk") {
+          imgA.src = PONPON_SPRITES.doberman.walk;
+        } else {
+          const poses = PONPON_SPRITES.doberman.idle;
+          const pick = poses[Math.floor(Math.random() * poses.length)];
+          imgA.src = pick.src;
+          return pick.emote;
+        }
+      } else if (theme === "yellow" && imgA) {
+        if (mode === "walk") {
+          imgA.src = PONPON_SPRITES.chick.walk;
+        } else if (Math.random() < 0.45) {
+          imgA.src = PONPON_SPRITES.chick.shock;
+          return "!?";
+        } else {
+          imgA.src = PONPON_SPRITES.chick.look;
+          return "♪";
+        }
+      } else if (theme === "green") {
+        if (mode !== "walk") {
+          fab.classList.add("is-interacting");
+          return Math.random() < 0.5 ? "♥" : "✦";
+        }
+      } else if (theme === "blue") {
+        if (mode !== "walk") {
+          fab.classList.add("is-interacting");
+          return Math.random() < 0.5 ? "♪" : "♥";
+        }
+      } else if ((theme === "gray" || theme === "white") && imgA && imgB) {
+        if (mode === "walk") {
+          // 2 robot xen kẽ lúc đi bộ dưới đất, lúc bay lơ lửng trên không
+          const flyNow = Math.random() < 0.48;
+          fab.classList.toggle("is-flying", flyNow);
+          imgA.src = PONPON_SPRITES.robot.normal;
+          imgB.src = PONPON_SPRITES.robot.walk;
+        } else {
+          fab.classList.add("is-interacting");
+          const exprPool = [
+            [PONPON_SPRITES.robot.normal, PONPON_SPRITES.robot.walk, "✦"],
+            [PONPON_SPRITES.robot.angry, PONPON_SPRITES.robot.dizzy, "!?"],
+            [PONPON_SPRITES.robot.deny, PONPON_SPRITES.robot.normal, "⊘"],
+            [PONPON_SPRITES.robot.dizzy, PONPON_SPRITES.robot.angry, "× ×"]
+          ];
+          const pair = exprPool[Math.floor(Math.random() * exprPool.length)];
+          imgA.src = pair[0];
+          imgB.src = pair[1];
+          return pair[2];
+        }
+      }
+      return null;
+    }
+
     function syncMascotForTheme() {
       const theme = getActiveTheme();
       const isFlying = theme === "blue";
@@ -1205,6 +1261,7 @@
         currentMascotTheme = theme;
         mascotSlot.innerHTML = getMascotSvg(theme);
         birdSvg = fab.querySelector(".vn-bird-svg");
+        setMascotSpriteState("idle");
         if (isOpen && typeof positionBirdOnHeader === "function") {
           positionBirdOnHeader(true);
         }
@@ -1430,15 +1487,16 @@
     }
 
     function clearIdleGestures() {
-      fab.classList.remove("gesture-happy", "gesture-curious", "gesture-wave", "show-emote");
+      fab.classList.remove("gesture-happy", "gesture-curious", "gesture-wave", "show-emote", "is-interacting");
     }
 
     function triggerCuteGesture() {
       clearIdleGestures();
+      const customEmote = setMascotSpriteState("idle");
       const g = CUTE_GESTURES[Math.floor(Math.random() * CUTE_GESTURES.length)];
       fab.classList.add(g);
-      if (emoteEl && Math.random() < 0.72) {
-        emoteEl.textContent = CUTE_EMOTES[Math.floor(Math.random() * CUTE_EMOTES.length)];
+      if (emoteEl && (customEmote || Math.random() < 0.72)) {
+        emoteEl.textContent = customEmote || CUTE_EMOTES[Math.floor(Math.random() * CUTE_EMOTES.length)];
         void emoteEl.offsetWidth;
         fab.classList.add("show-emote");
       }
@@ -1564,6 +1622,7 @@
           }
           patrolTargetRight = Math.round(clampFabRight(nextTarget));
           patrolPhase = "walk";
+          setMascotSpriteState("walk");
         }
       }
       requestAnimationFrame(stepPatrol);
