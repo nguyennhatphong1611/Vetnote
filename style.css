@@ -3590,10 +3590,8 @@ body.welcome-popup-open {
 .welcome-popup-card {
   position: relative;
   width: min(780px, 100%);
-  border-radius: 20px;
-  overflow: hidden;
-  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.36);
-  background: #EFE4D6;
+  overflow: visible;
+  margin-top: 38px;
   animation: welcomePopIn 0.28s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -3603,7 +3601,10 @@ body.welcome-popup-open {
   padding: 0;
   margin: 0;
   border: none;
-  background: transparent;
+  border-radius: 20px;
+  overflow: hidden;
+  background: #EFE4D6;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.36);
   cursor: pointer;
   line-height: 0;
 }
@@ -3616,14 +3617,14 @@ body.welcome-popup-open {
 
 .welcome-popup-close {
   position: absolute;
-  top: 12px;
-  right: 12px;
+  top: -48px;
+  right: 0;
   z-index: 5;
-  width: 36px;
-  height: 36px;
+  width: 38px;
+  height: 38px;
   border-radius: 999px;
   border: 1.5px solid rgba(255, 255, 255, 0.85);
-  background: rgba(42, 26, 16, 0.78);
+  background: rgba(42, 26, 16, 0.82);
   color: #FFFFFF;
   font-size: 22px;
   line-height: 1;
@@ -3631,12 +3632,12 @@ body.welcome-popup-open {
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
   transition: transform 0.16s ease, background 0.16s ease;
 }
 
 .welcome-popup-close:hover {
-  background: rgba(24, 14, 8, 0.94);
+  background: rgba(24, 14, 8, 0.96);
   transform: scale(1.08);
 }
 
@@ -3656,14 +3657,18 @@ body.welcome-popup-open {
   }
 
   .welcome-popup-card {
+    margin-top: 34px;
+  }
+
+  .welcome-popup-img-btn {
     border-radius: 14px;
   }
 
   .welcome-popup-close {
-    top: 8px;
-    right: 8px;
-    width: 32px;
-    height: 32px;
-    font-size: 19px;
+    top: -44px;
+    right: 0;
+    width: 34px;
+    height: 34px;
+    font-size: 20px;
   }
 }
