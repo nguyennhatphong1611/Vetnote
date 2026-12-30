@@ -2632,6 +2632,47 @@
     });
   }
 
+  // ================= WELCOME POPUP BANNER =================
+  function setupWelcomePopup() {
+    const overlay = document.getElementById("welcome-popup-overlay");
+    const closeBtn = document.getElementById("welcome-popup-close");
+    const actionBtn = document.getElementById("welcome-popup-action");
+    if (!overlay) return;
+
+    function closePopup() {
+      overlay.hidden = true;
+      document.body.classList.remove("welcome-popup-open");
+    }
+
+    function openPopup() {
+      overlay.hidden = false;
+      document.body.classList.add("welcome-popup-open");
+    }
+
+    if (closeBtn) {
+      closeBtn.addEventListener("click", closePopup);
+    }
+
+    if (actionBtn) {
+      actionBtn.addEventListener("click", () => {
+        closePopup();
+        navigateTo("courses");
+      });
+    }
+
+    overlay.addEventListener("click", (e) => {
+      if (e.target === overlay) closePopup();
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && !overlay.hidden) {
+        closePopup();
+      }
+    });
+
+    openPopup();
+  }
+
   // ================= BOOTSTRAP =================
   function boot() {
     applyTheme(localStorage.getItem("vetnote_theme_v1") || "default");
@@ -2650,10 +2691,12 @@
       const found = users.find((u) => u.mssv === session.mssv);
       if (found) {
         startSession(found);
+        setupWelcomePopup();
         return;
       }
     }
     enterGuestMode();
+    setupWelcomePopup();
   }
 
   document.addEventListener("DOMContentLoaded", boot);

@@ -3564,3 +3564,106 @@ body {
 :root[data-theme="black"] .vet-duo-icon .vet-accent-stroke {
   stroke: #E2E6EF;
 }
+
+/* --- Welcome Popup Banner (Shows on Every Visit) --- */
+body.welcome-popup-open {
+  overflow: hidden;
+}
+
+.welcome-popup-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(24, 16, 10, 0.58);
+  backdrop-filter: blur(5px);
+  animation: welcomeFadeIn 0.22s ease;
+}
+
+.welcome-popup-overlay[hidden] {
+  display: none !important;
+}
+
+.welcome-popup-card {
+  position: relative;
+  width: min(780px, 100%);
+  border-radius: 20px;
+  overflow: hidden;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.36);
+  background: #EFE4D6;
+  animation: welcomePopIn 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.welcome-popup-img-btn {
+  display: block;
+  width: 100%;
+  padding: 0;
+  margin: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  line-height: 0;
+}
+
+.welcome-popup-img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.welcome-popup-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 5;
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(255, 255, 255, 0.85);
+  background: rgba(42, 26, 16, 0.78);
+  color: #FFFFFF;
+  font-size: 22px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+  transition: transform 0.16s ease, background 0.16s ease;
+}
+
+.welcome-popup-close:hover {
+  background: rgba(24, 14, 8, 0.94);
+  transform: scale(1.08);
+}
+
+@keyframes welcomeFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes welcomePopIn {
+  from { opacity: 0; transform: scale(0.94) translateY(10px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+@media (max-width: 600px) {
+  .welcome-popup-overlay {
+    padding: 14px;
+  }
+
+  .welcome-popup-card {
+    border-radius: 14px;
+  }
+
+  .welcome-popup-close {
+    top: 8px;
+    right: 8px;
+    width: 32px;
+    height: 32px;
+    font-size: 19px;
+  }
+}
