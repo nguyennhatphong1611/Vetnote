@@ -489,10 +489,32 @@ h1, h2, h3, p {
 }
 
 .main-nav {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 4px;
   height: 68px;
+}
+
+.main-nav::before {
+  content: "";
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 0;
+  height: 1.5px;
+  border-radius: 2px;
+  background: rgba(140, 98, 57, 0.42);
+  pointer-events: none;
+}
+
+:root[data-theme="gray"] .main-nav::before,
+:root[data-theme="white"] .main-nav::before {
+  background: rgba(24, 24, 27, 0.25);
+}
+
+:root[data-theme="black"] .main-nav::before {
+  background: rgba(255, 255, 255, 0.26);
 }
 
 .nav-link {
@@ -513,13 +535,14 @@ h1, h2, h3, p {
   position: absolute;
   left: 50%;
   bottom: 0;
-  width: 14px;
-  height: 1.5px;
-  border-radius: 2px;
-  background: var(--border-strong);
-  opacity: 0.8;
+  z-index: 1;
+  width: 0;
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+  background: var(--ink);
+  opacity: 0;
   transform: translateX(-50%);
-  transition: width 0.22s cubic-bezier(0.22, 1, 0.36, 1), height 0.22s ease, background-color 0.2s ease, opacity 0.2s ease;
+  transition: width 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease, background-color 0.2s ease;
 }
 
 .nav-link:hover {
@@ -528,7 +551,7 @@ h1, h2, h3, p {
 
 .nav-link:hover::after,
 .nav-link.active::after {
-  width: calc(100% - 32px);
+  width: calc(100% - 20px);
   height: 3px;
   border-radius: 3px 3px 0 0;
   background: var(--ink);
