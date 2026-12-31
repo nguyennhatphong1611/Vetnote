@@ -2191,6 +2191,90 @@
       });
     });
 
+    const avatarMenuWrap = document.getElementById("profile-avatar-menu-wrap");
+    const avatarMenuBtn = document.getElementById("profile-avatar-menu-btn");
+    const avatarPresetBtn = document.getElementById("profile-avatar-preset-btn");
+    const avatarUploadBtn = document.getElementById("profile-avatar-upload-btn");
+    const avatarPresetOverlay = document.getElementById("avatar-preset-overlay");
+    const avatarPresetClose = document.getElementById("avatar-preset-close");
+    const avatarPresetGrid = document.getElementById("avatar-preset-grid");
+
+    const PRESET_AVATARS = [
+      { src: "images/avatars/avatar-bear.png", label: "Gấu nâu" },
+      { src: "images/avatars/avatar-owl.png", label: "Cú mèo" },
+      { src: "images/avatars/avatar-rhino.png", label: "Tê giác" },
+      { src: "images/avatars/avatar-deer.png", label: "Tuần lộc" },
+      { src: "images/avatars/avatar-bunny.png", label: "Thỏ tím" },
+      { src: "images/avatars/avatar-lion.png", label: "Sư tử" },
+      { src: "images/avatars/avatar-zebra.png", label: "Ngựa vằn" },
+      { src: "images/avatars/avatar-fox.png", label: "Cáo cam" },
+      { src: "images/avatars/avatar-pig.png", label: "Heo hồng" },
+      { src: "images/avatars/avatar-monkey.png", label: "Khỉ nâu" },
+      { src: "images/avatars/avatar-tiger.png", label: "Hổ con" },
+      { src: "images/avatars/avatar-croc.png", label: "Cá sấu" }
+    ];
+
+    function closeAvatarMenu() {
+      if (avatarMenuWrap) avatarMenuWrap.classList.remove("is-open");
+      if (avatarMenuBtn) avatarMenuBtn.setAttribute("aria-expanded", "false");
+    }
+
+    function openAvatarPresetModal() {
+      if (!avatarPresetOverlay || !avatarPresetGrid) return;
+      const curAvatar = (state.currentUser && state.currentUser.avatar) || "";
+      avatarPresetGrid.innerHTML = PRESET_AVATARS.map((item) => {
+        const selected = curAvatar === item.src ? " is-selected" : "";
+        return `<button type="button" class="avatar-preset-item${selected}" data-preset-src="${escapeHtml(item.src)}" title="${escapeHtml(item.label)}" aria-label="Chọn ảnh ${escapeHtml(item.label)}"><img src="${escapeHtml(item.src)}" alt="${escapeHtml(item.label)}"></button>`;
+      }).join("");
+      avatarPresetGrid.querySelectorAll("[data-preset-src]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const src = btn.dataset.presetSrc || "";
+          if (!src) return;
+          persistCurrentUserProfile({ avatar: src }, "Đã đổi ảnh đại diện");
+          avatarPresetOverlay.hidden = true;
+        });
+      });
+      avatarPresetOverlay.hidden = false;
+    }
+
+    if (avatarMenuBtn && avatarMenuWrap) {
+      avatarMenuBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const willOpen = !avatarMenuWrap.classList.contains("is-open");
+        avatarMenuWrap.classList.toggle("is-open", willOpen);
+        avatarMenuBtn.setAttribute("aria-expanded", String(willOpen));
+      });
+      document.addEventListener("click", (e) => {
+        if (!avatarMenuWrap.contains(e.target)) closeAvatarMenu();
+      });
+    }
+
+    if (avatarPresetBtn) {
+      avatarPresetBtn.addEventListener("click", () => {
+        closeAvatarMenu();
+        if (!state.currentUser) {
+          openAuthModal("login", "Vui lòng đăng nhập để đổi ảnh đại diện.");
+          return;
+        }
+        openAvatarPresetModal();
+      });
+    }
+
+    if (avatarUploadBtn) {
+      avatarUploadBtn.addEventListener("click", () => {
+        closeAvatarMenu();
+      });
+    }
+
+    if (avatarPresetClose && avatarPresetOverlay) {
+      avatarPresetClose.addEventListener("click", () => {
+        avatarPresetOverlay.hidden = true;
+      });
+      avatarPresetOverlay.addEventListener("click", (e) => {
+        if (e.target === avatarPresetOverlay) avatarPresetOverlay.hidden = true;
+      });
+    }
+
     if (avatarInput) {
       avatarInput.addEventListener("change", async () => {
         if (!state.currentUser) {

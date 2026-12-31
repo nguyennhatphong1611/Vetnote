@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=20261230welcome4">
+  <link rel="stylesheet" href="style.css?v=20261231avatars">
 </head>
 <body>
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
@@ -568,7 +568,13 @@
               <div id="profile-avatar-preview" class="avatar-lg"></div>
               <div class="profile-avatar-actions">
                 <div class="inline-actions">
-                  <label for="profile-avatar-input" class="btn btn-outline btn-sm">Tải ảnh đại diện</label>
+                  <div class="avatar-menu-wrap" id="profile-avatar-menu-wrap">
+                    <button type="button" id="profile-avatar-menu-btn" class="btn btn-outline btn-sm" aria-haspopup="true" aria-expanded="false">Đổi ảnh đại diện</button>
+                    <div class="avatar-menu-dropdown" id="profile-avatar-menu" role="menu">
+                      <button type="button" id="profile-avatar-preset-btn" class="avatar-menu-item" role="menuitem">Chọn ảnh có sẵn</button>
+                      <label for="profile-avatar-input" id="profile-avatar-upload-btn" class="avatar-menu-item" role="menuitem">Tải ảnh lên</label>
+                    </div>
+                  </div>
                   <input type="file" id="profile-avatar-input" accept="image/*" hidden>
                   <button type="button" id="profile-avatar-remove" class="btn btn-danger-ghost btn-sm" hidden>Xóa ảnh</button>
                 </div>
@@ -682,10 +688,21 @@
     </div>
   </div>
 
+  <!-- ================= PRESET AVATAR PICKER MODAL ================= -->
+  <div id="avatar-preset-overlay" class="avatar-preset-overlay" role="dialog" aria-modal="true" aria-labelledby="avatar-preset-title" hidden>
+    <div class="avatar-preset-card">
+      <div class="avatar-preset-head">
+        <h3 id="avatar-preset-title">Chọn ảnh đại diện có sẵn</h3>
+        <button type="button" id="avatar-preset-close" class="avatar-preset-close" aria-label="Đóng" title="Đóng">&times;</button>
+      </div>
+      <div id="avatar-preset-grid" class="avatar-preset-grid"></div>
+    </div>
+  </div>
+
   <script src="data.js?v=20261230fix4"></script>
   <script src="lessons-data-dlty.js?v=20261229tuan1"></script>
   <script src="lessons-map.js?v=20261230veticons"></script>
-  <script src="app.js?v=20261230welcome"></script>
+  <script src="app.js?v=20261231avatars"></script>
   <script src="books.js?v=20261228drag"></script>
   <script src="assistant.js?v=20261231mascots3"></script>
   <script src="comments.js?v=20261228auth"></script>
