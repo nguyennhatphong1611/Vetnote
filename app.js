@@ -449,13 +449,43 @@
     return (parts[parts.length - 1] || "U").charAt(0).toUpperCase();
   }
 
+  function getSavedAvatarFrame(mssv) {
+    if (!mssv) return "";
+    try {
+      return localStorage.getItem("vetnote_avatar_frame_v1_" + String(mssv).trim().toUpperCase()) || "";
+    } catch {
+      return "";
+    }
+  }
+
+  function setSavedAvatarFrame(mssv, frameSrc) {
+    if (!mssv) return;
+    try {
+      const key = "vetnote_avatar_frame_v1_" + String(mssv).trim().toUpperCase();
+      if (frameSrc) localStorage.setItem(key, frameSrc);
+      else localStorage.removeItem(key);
+    } catch {
+      // ignore
+    }
+  }
+
+  function resolveUserAvatarFrame(user) {
+    if (!user) return "";
+    if (typeof user.avatarFrame === "string") return user.avatarFrame;
+    return getSavedAvatarFrame(user.mssv);
+  }
+
   function renderAvatarEl(el, user) {
     if (!el || !user) return;
-    if (user.avatar) {
-      el.innerHTML = `<img src="${escapeHtml(user.avatar)}" alt="${escapeHtml(user.name)}">`;
-    } else {
-      el.textContent = getUserInitials(user.name);
-    }
+    const frame = resolveUserAvatarFrame(user);
+    el.classList.toggle("has-frame", Boolean(frame));
+    const coreHtml = user.avatar
+      ? `<img src="${escapeHtml(user.avatar)}" alt="${escapeHtml(user.name)}">`
+      : escapeHtml(getUserInitials(user.name));
+    const frameHtml = frame
+      ? `<img class="avatar-frame-overlay" src="${escapeHtml(frame)}" alt="" aria-hidden="true" draggable="false">`
+      : "";
+    el.innerHTML = `<span class="avatar-core">${coreHtml}</span>${frameHtml}`;
   }
 
   function renderTopbarUser(user) {
@@ -2150,6 +2180,8 @@
     renderAvatarEl(document.getElementById("profile-avatar-preview"), u);
     const removeBtn = document.getElementById("profile-avatar-remove");
     if (removeBtn) removeBtn.hidden = !u.avatar;
+    const removeFrameBtn = document.getElementById("profile-frame-remove");
+    if (removeFrameBtn) removeFrameBtn.hidden = !resolveUserAvatarFrame(u);
     const aiToggle = document.getElementById("profile-ai-toggle");
     if (aiToggle) aiToggle.checked = localStorage.getItem("vetnote_ai_enabled_v1") !== "false";
     applyTheme(u.theme || localStorage.getItem("vetnote_theme_v1") || "default");
@@ -2272,6 +2304,85 @@
       });
       avatarPresetOverlay.addEventListener("click", (e) => {
         if (e.target === avatarPresetOverlay) avatarPresetOverlay.hidden = true;
+      });
+    }
+
+    const frameBtn = document.getElementById("profile-frame-btn");
+    const frameRemoveBtn = document.getElementById("profile-frame-remove");
+    const frameOverlay = document.getElementById("avatar-frame-overlay");
+    const frameClose = document.getElementById("avatar-frame-close");
+    const frameGrid = document.getElementById("avatar-frame-grid");
+
+    const AVATAR_FRAMES = [
+      { src: "", label: "Không viền" },
+      { src: "images/frames/frame-01.png", label: "Cà phê mảnh" },
+      { src: "images/frames/frame-02.png", label: "Giọt rơi" },
+      { src: "images/frames/frame-03.png", label: "Nâu ấm" },
+      { src: "images/frames/frame-04.png", label: "Cọ đậm" },
+      { src: "images/frames/frame-05.png", label: "Vàng nâu" },
+      { src: "images/frames/frame-06.png", label: "Trăng khuyết" },
+      { src: "images/frames/frame-07.png", label: "Nét đôi" },
+      { src: "images/frames/frame-08.png", label: "Espresso gọn" },
+      { src: "images/frames/frame-09.png", label: "Chấm mực" },
+      { src: "images/frames/frame-10.png", label: "Cọ thô" },
+      { src: "images/frames/frame-11.png", label: "Giọt nghiêng" },
+      { src: "images/frames/frame-12.png", label: "Đôi nghệ thuật" },
+      { src: "images/frames/frame-13.png", label: "Espresso đậm" }
+    ];
+
+    function applyAvatarFrame(frameSrc, toastMsg) {
+      if (!state.currentUser) return;
+      setSavedAvatarFrame(state.currentUser.mssv, frameSrc);
+      persistCurrentUserProfile({ avatarFrame: frameSrc }, toastMsg);
+    }
+
+    function openAvatarFrameModal() {
+      if (!frameOverlay || !frameGrid || !state.currentUser) return;
+      const curFrame = resolveUserAvatarFrame(state.currentUser);
+      const coreHtml = state.currentUser.avatar
+        ? `<img src="${escapeHtml(state.currentUser.avatar)}" alt="">`
+        : escapeHtml(getUserInitials(state.currentUser.name));
+      frameGrid.innerHTML = AVATAR_FRAMES.map((item) => {
+        const selected = curFrame === item.src ? " is-selected" : "";
+        const previewClass = item.src ? "avatar-frame-preview" : "avatar-frame-preview avatar-frame-preview-none";
+        const overlayHtml = item.src
+          ? `<img class="avatar-frame-overlay" src="${escapeHtml(item.src)}" alt="" aria-hidden="true" draggable="false">`
+          : "";
+        return `<button type="button" class="avatar-frame-item${selected}" data-frame-src="${escapeHtml(item.src)}" title="${escapeHtml(item.label)}" aria-label="Chọn ${escapeHtml(item.label)}"><span class="${previewClass}"><span class="avatar-core">${coreHtml}</span>${overlayHtml}</span><span class="avatar-frame-label">${escapeHtml(item.label)}</span></button>`;
+      }).join("");
+      frameGrid.querySelectorAll("[data-frame-src]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const src = btn.dataset.frameSrc || "";
+          applyAvatarFrame(src, src ? "Đã đổi viền đại diện" : "Đã bỏ viền đại diện");
+          frameOverlay.hidden = true;
+        });
+      });
+      frameOverlay.hidden = false;
+    }
+
+    if (frameBtn) {
+      frameBtn.addEventListener("click", () => {
+        if (!state.currentUser) {
+          openAuthModal("login", "Vui lòng đăng nhập để đổi viền đại diện.");
+          return;
+        }
+        openAvatarFrameModal();
+      });
+    }
+
+    if (frameRemoveBtn) {
+      frameRemoveBtn.addEventListener("click", () => {
+        if (!state.currentUser) return;
+        applyAvatarFrame("", "Đã bỏ viền đại diện");
+      });
+    }
+
+    if (frameClose && frameOverlay) {
+      frameClose.addEventListener("click", () => {
+        frameOverlay.hidden = true;
+      });
+      frameOverlay.addEventListener("click", (e) => {
+        if (e.target === frameOverlay) frameOverlay.hidden = true;
       });
     }
 
