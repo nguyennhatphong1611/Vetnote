@@ -502,23 +502,23 @@
         transition: transform 0.22s ease;
       }
       .vn-ai-fab.is-walking:not(.is-flying):not(.is-perched) .vn-bird-bob {
-        animation: vn-ground-step 0.54s ease-in-out infinite;
+        animation: vn-ground-step 0.92s ease-in-out infinite;
       }
       .vn-ai-fab.is-flying:not(.is-perched) .vn-bird-bob {
-        animation: vn-bird-hover 2.1s ease-in-out infinite;
+        animation: vn-bird-hover 2.6s ease-in-out infinite;
       }
       .vn-ai-fab.is-perched .vn-bird-bob {
-        animation: vn-bird-perch-bob 1.8s ease-in-out infinite;
+        animation: vn-bird-perch-bob 2.2s ease-in-out infinite;
       }
-      /* Cute idle gestures when standing still */
+      /* Cute idle gestures when standing still (calm & unhurried) */
       .vn-ai-fab.gesture-happy:not(.is-perched) .vn-bird-bob {
-        animation: vn-gesture-happy 0.95s ease-in-out 2;
+        animation: vn-gesture-happy 1.45s ease-in-out 1;
       }
       .vn-ai-fab.gesture-curious:not(.is-perched) .vn-bird-bob {
-        animation: vn-gesture-curious 1.4s ease-in-out 1;
+        animation: vn-gesture-curious 1.9s ease-in-out 1;
       }
       .vn-ai-fab.gesture-wave:not(.is-perched) .vn-bird-bob {
-        animation: vn-gesture-wave 1.1s ease-in-out 2;
+        animation: vn-gesture-wave 1.6s ease-in-out 1;
       }
       .vn-mascot-emote {
         position: absolute;
@@ -532,18 +532,18 @@
         user-select: none;
       }
       .vn-ai-fab.show-emote:not(.is-perched) .vn-mascot-emote {
-        animation: vn-emote-pop 1.5s ease-out forwards;
+        animation: vn-emote-pop 2.2s ease-out forwards;
       }
       .vn-bird-svg {
-        width: 78px;
-        height: 74px;
+        width: 84px;
+        height: 76px;
         display: inline-flex;
         align-items: flex-end;
         justify-content: center;
         position: relative;
         overflow: visible;
         filter: drop-shadow(0 5px 9px rgba(38, 29, 23, 0.18));
-        transition: transform 0.28s ease;
+        transition: transform 0.36s ease;
       }
       .vn-bird-svg.is-duo {
         width: 110px;
@@ -753,10 +753,10 @@
       }
       @keyframes vn-ground-step {
         0%, 100% {
-          transform: translateY(0px) rotate(-1.5deg);
+          transform: translateY(0px) rotate(-0.8deg);
         }
         50% {
-          transform: translateY(-3.5px) rotate(1.5deg);
+          transform: translateY(-2px) rotate(0.8deg);
         }
       }
       @keyframes vn-gesture-happy {
@@ -1097,56 +1097,79 @@
     return t === "black" ? "gray" : t;
   }
 
-  const SPRITE_VER = "?v=20261230m2";
+  const SPRITE_VER = "?v=20261231m3";
   const PONPON_SPRITES = {
     doberman: {
+      // 4-beat realistic walk stride
       walk: [
-        "images/ponpon/doberman-walk-step1.png" + SPRITE_VER,
-        "images/ponpon/doberman-walk-step2.png" + SPRITE_VER
+        "images/ponpon/doberman-stand.png" + SPRITE_VER,
+        "images/ponpon/doberman-walk1.png" + SPRITE_VER,
+        "images/ponpon/doberman-walk2.png" + SPRITE_VER,
+        "images/ponpon/doberman-walk1.png" + SPRITE_VER
       ],
       idle: [
+        { src: "images/ponpon/doberman-stand.png" + SPRITE_VER, emote: "✦" },
         { src: "images/ponpon/doberman-sit.png" + SPRITE_VER, emote: "♥" },
-        { src: "images/ponpon/doberman-wave.png" + SPRITE_VER, emote: "♪" },
-        { src: "images/ponpon/doberman-stretch.png" + SPRITE_VER, emote: "✦" },
-        { src: "images/ponpon/doberman-sleep.png" + SPRITE_VER, emote: "Zzz" },
-        { src: "images/ponpon/doberman-happy.png" + SPRITE_VER, emote: "♥" }
+        { src: "images/ponpon/doberman-lie.png" + SPRITE_VER, emote: "♪" },
+        { src: "images/ponpon/doberman-alert.png" + SPRITE_VER, emote: "★" },
+        { src: "images/ponpon/doberman-puppy.png" + SPRITE_VER, emote: "♥" },
+        { src: "images/ponpon/doberman-front.png" + SPRITE_VER, emote: "✦" }
       ]
     },
-    cat: {
-      main: "images/ponpon/cat-pink-red.png" + SPRITE_VER,
+    weasel: {
+      // Real multi-pose slinky weasel locomotion
       walk: [
-        "images/ponpon/cat-pink-red-step1.png" + SPRITE_VER,
-        "images/ponpon/cat-pink-red-step2.png" + SPRITE_VER
+        "images/ponpon/weasel-walk1.png" + SPRITE_VER,
+        "images/ponpon/weasel-walk2.png" + SPRITE_VER,
+        "images/ponpon/weasel-walk3.png" + SPRITE_VER,
+        "images/ponpon/weasel-leap.png" + SPRITE_VER
+      ],
+      idle: [
+        { src: "images/ponpon/weasel-sit.png" + SPRITE_VER, emote: "♥" },
+        { src: "images/ponpon/weasel-rest.png" + SPRITE_VER, emote: "Zzz" },
+        { src: "images/ponpon/weasel-toast.png" + SPRITE_VER, emote: "♪" },
+        { src: "images/ponpon/weasel-stand.png" + SPRITE_VER, emote: "✦" },
+        { src: "images/ponpon/weasel-play.png" + SPRITE_VER, emote: "♥" },
+        { src: "images/ponpon/weasel-grumpy.png" + SPRITE_VER, emote: "!?" }
       ]
     },
     chick: {
       walk: [
-        "images/ponpon/chick-walk-step1.png" + SPRITE_VER,
-        "images/ponpon/chick-walk-step2.png" + SPRITE_VER
+        "images/ponpon/chick-stand.png" + SPRITE_VER,
+        "images/ponpon/chick-walk2.png" + SPRITE_VER
       ],
-      look: "images/ponpon/chick-look.png" + SPRITE_VER,
-      shock: "images/ponpon/chick-shock.png" + SPRITE_VER
-    },
-    deerBunny: {
-      deer: "images/ponpon/deer-only.png" + SPRITE_VER,
-      deerWalk: [
-        "images/ponpon/deer-only-step1.png" + SPRITE_VER,
-        "images/ponpon/deer-only-step2.png" + SPRITE_VER
-      ],
-      bunny: "images/ponpon/bunny-only.png" + SPRITE_VER,
-      bunnyWalk: [
-        "images/ponpon/bunny-only-step1.png" + SPRITE_VER,
-        "images/ponpon/bunny-only-step2.png" + SPRITE_VER
+      idle: [
+        { src: "images/ponpon/chick-stand.png" + SPRITE_VER, emote: "♪" },
+        { src: "images/ponpon/chick-curious.png" + SPRITE_VER, emote: "?" },
+        { src: "images/ponpon/chick-happy.png" + SPRITE_VER, emote: "♥" },
+        { src: "images/ponpon/chick-sleepy.png" + SPRITE_VER, emote: "Zzz" },
+        { src: "images/ponpon/chick-roll.png" + SPRITE_VER, emote: "✦" },
+        { src: "images/ponpon/chick-sulky.png" + SPRITE_VER, emote: "~" }
       ]
     },
-    sparrows: {
-      a: [
-        "images/ponpon/sparrow-blue-1.png" + SPRITE_VER,
-        "images/ponpon/sparrow-blue-1-flap.png" + SPRITE_VER
+    bear: {
+      walk: [
+        "images/ponpon/bear-walk1.png" + SPRITE_VER,
+        "images/ponpon/bear-walk2.png" + SPRITE_VER
       ],
-      b: [
-        "images/ponpon/sparrow-blue-2.png" + SPRITE_VER,
-        "images/ponpon/sparrow-blue-2-flap.png" + SPRITE_VER
+      idle: [
+        { src: "images/ponpon/bear-hug.png" + SPRITE_VER, emote: "♥" },
+        { src: "images/ponpon/bear-sleep.png" + SPRITE_VER, emote: "Zzz" },
+        { src: "images/ponpon/bear-fish.png" + SPRITE_VER, emote: "!" },
+        { src: "images/ponpon/bear-walk1.png" + SPRITE_VER, emote: "♪" }
+      ]
+    },
+    owl: {
+      stand: "images/ponpon/owl-stand.png" + SPRITE_VER,
+      fly: [
+        "images/ponpon/owl-fly1.png" + SPRITE_VER,
+        "images/ponpon/owl-fly2.png" + SPRITE_VER
+      ],
+      idle: [
+        { src: "images/ponpon/owl-stand.png" + SPRITE_VER, emote: "✦" },
+        { src: "images/ponpon/owl-rest.png" + SPRITE_VER, emote: "Zzz" },
+        { src: "images/ponpon/owl-wink.png" + SPRITE_VER, emote: "♥" },
+        { src: "images/ponpon/owl-loaf.png" + SPRITE_VER, emote: "♪" }
       ]
     },
     robotWhite: {
@@ -1193,20 +1216,20 @@
   function getMascotSvg(theme) {
     // All mascots face LEFT by default (flipped via scaleX(-1) when moving right or perched)
     if (theme === "red") {
-      // Mèo lông xù đỏ & hồng nhạt
-      return `<span class="vn-bird-svg" data-mascot="cat" aria-hidden="true"><img class="vn-mascot-img" id="vn-mascot-img-a" src="${PONPON_SPRITES.cat.main}" alt="" draggable="false"></span>`;
+      // Chồn đỏ - hồng nhiều dáng di chuyển và biểu cảm
+      return `<span class="vn-bird-svg" data-mascot="weasel" aria-hidden="true"><img class="vn-mascot-img" id="vn-mascot-img-a" src="${PONPON_SPRITES.weasel.idle[0].src}" alt="" draggable="false"></span>`;
     }
     if (theme === "yellow") {
-      // Gà con tròn mập (đi có bước chân, ngó nghiêng, giật mình bất ngờ)
+      // Gà con tròn mập với 7 biểu cảm đáng yêu
       return `<span class="vn-bird-svg" data-mascot="chick" aria-hidden="true"><img class="vn-mascot-img" id="vn-mascot-img-a" src="${PONPON_SPRITES.chick.walk[0]}" alt="" draggable="false"></span>`;
     }
     if (theme === "green") {
-      // Nai & Thỏ là 2 cá thể tách biệt đi cùng hướng và quay mặt tương tác khi dừng
-      return `<span class="vn-bird-svg is-duo" data-mascot="deer-bunny" aria-hidden="true"><span class="vn-mascot-duo vn-duo-deer-bunny"><span class="vn-deer-wrap"><img class="vn-duo-a" id="vn-mascot-img-a" src="${PONPON_SPRITES.deerBunny.deer}" alt="" draggable="false"></span><span class="vn-bunny-wrap"><img class="vn-duo-b" id="vn-mascot-img-b" src="${PONPON_SPRITES.deerBunny.bunny}" alt="" draggable="false"></span></span></span>`;
+      // Gấu nâu mẹ con nhiều biểu cảm ấm áp
+      return `<span class="vn-bird-svg" data-mascot="bear" aria-hidden="true"><img class="vn-mascot-img" id="vn-mascot-img-a" src="${PONPON_SPRITES.bear.idle[0].src}" alt="" draggable="false"></span>`;
     }
     if (theme === "blue") {
-      // 2 con chim sẻ xanh vỗ cánh bay vòng vòng tương tác
-      return `<span class="vn-bird-svg is-duo" data-mascot="sparrows" aria-hidden="true"><span class="vn-mascot-duo vn-duo-sparrows"><img class="vn-duo-a" id="vn-mascot-img-a" src="${PONPON_SPRITES.sparrows.a[0]}" alt="" draggable="false"><img class="vn-duo-b" id="vn-mascot-img-b" src="${PONPON_SPRITES.sparrows.b[0]}" alt="" draggable="false"></span></span>`;
+      // Cú mèo màu xanh đứng đất, lâu lâu cất cánh bay thẳng lên một chút rồi hạ xuống
+      return `<span class="vn-bird-svg" data-mascot="owl" aria-hidden="true"><img class="vn-mascot-img" id="vn-mascot-img-a" src="${PONPON_SPRITES.owl.stand}" alt="" draggable="false"></span>`;
     }
     if (theme === "gray") {
       // 1 Robot Đen cho nền đen / xám — đi có bước chân & bật cánh bay vòng vòng
@@ -1216,7 +1239,7 @@
       // 1 Robot Trắng cho nền trắng — đi có bước chân & bật cánh bay vòng vòng
       return `<span class="vn-bird-svg" data-mascot="robot-white" aria-hidden="true"><span class="vn-robot-stage">${getRobotWingsSvg(false)}<img class="vn-mascot-img" id="vn-mascot-img-a" src="${PONPON_SPRITES.robotWhite.normal}" alt="" draggable="false"></span></span>`;
     }
-    // Default: Doberman con với đủ 6 cử chỉ sinh động & bước chân
+    // Default: Doberman nhiều dáng đi, ngồi, nằm, cảnh giác & cún con
     return `<span class="vn-bird-svg" data-mascot="doberman" aria-hidden="true"><img class="vn-mascot-img" id="vn-mascot-img-a" src="${PONPON_SPRITES.doberman.idle[0].src}" alt="" draggable="false"></span>`;
   }
 
@@ -1283,39 +1306,48 @@
     let animFrameIdx = 0;
     let lastSpriteTick = 0;
     let flightAngle = 0;
+    let owlFlightStart = 0;
+    let owlFlightDuration = 4200;
 
     function updateWalkOrFlapFrames(now) {
       const theme = currentMascotTheme || getActiveTheme();
       const imgA = document.getElementById("vn-mascot-img-a");
-      const imgB = document.getElementById("vn-mascot-img-b");
+      if (!imgA) return;
       const isFlyingNow = fab.classList.contains("is-flying");
       const isWalkingNow = fab.classList.contains("is-walking");
 
-      if (theme === "blue" && imgA && imgB) {
-        if (now - lastSpriteTick >= 155) {
+      // Cú mèo xanh chỉ vỗ cánh nhẹ khi đang cất cánh bay thẳng lên
+      if (theme === "blue") {
+        if (isFlyingNow && now - lastSpriteTick >= 280) {
           lastSpriteTick = now;
-          animFrameIdx = 1 - animFrameIdx;
-          imgA.src = PONPON_SPRITES.sparrows.a[animFrameIdx];
-          imgB.src = PONPON_SPRITES.sparrows.b[1 - animFrameIdx];
+          animFrameIdx = (animFrameIdx + 1) % PONPON_SPRITES.owl.fly.length;
+          imgA.src = PONPON_SPRITES.owl.fly[animFrameIdx];
         }
         return;
       }
+
       if (!isWalkingNow || isFlyingNow) return;
-      if (now - lastSpriteTick < 190) return;
+      const stepMs = theme === "green" ? 390 : theme === "red" ? 360 : theme === "default" ? 330 : theme === "yellow" ? 350 : 260;
+      if (now - lastSpriteTick < stepMs) return;
       lastSpriteTick = now;
-      animFrameIdx = 1 - animFrameIdx;
-      if (theme === "default" && imgA) {
+
+      if (theme === "default") {
+        animFrameIdx = (animFrameIdx + 1) % PONPON_SPRITES.doberman.walk.length;
         imgA.src = PONPON_SPRITES.doberman.walk[animFrameIdx];
-      } else if (theme === "red" && imgA) {
-        imgA.src = PONPON_SPRITES.cat.walk[animFrameIdx];
-      } else if (theme === "yellow" && imgA) {
+      } else if (theme === "red") {
+        animFrameIdx = (animFrameIdx + 1) % PONPON_SPRITES.weasel.walk.length;
+        imgA.src = PONPON_SPRITES.weasel.walk[animFrameIdx];
+      } else if (theme === "yellow") {
+        animFrameIdx = (animFrameIdx + 1) % PONPON_SPRITES.chick.walk.length;
         imgA.src = PONPON_SPRITES.chick.walk[animFrameIdx];
-      } else if (theme === "green" && imgA && imgB) {
-        imgA.src = PONPON_SPRITES.deerBunny.deerWalk[animFrameIdx];
-        imgB.src = PONPON_SPRITES.deerBunny.bunnyWalk[1 - animFrameIdx];
-      } else if (theme === "gray" && imgA) {
+      } else if (theme === "green") {
+        animFrameIdx = (animFrameIdx + 1) % PONPON_SPRITES.bear.walk.length;
+        imgA.src = PONPON_SPRITES.bear.walk[animFrameIdx];
+      } else if (theme === "gray") {
+        animFrameIdx = (animFrameIdx + 1) % PONPON_SPRITES.robotDark.walk.length;
         imgA.src = PONPON_SPRITES.robotDark.walk[animFrameIdx];
-      } else if (theme === "white" && imgA) {
+      } else if (theme === "white") {
+        animFrameIdx = (animFrameIdx + 1) % PONPON_SPRITES.robotWhite.walk.length;
         imgA.src = PONPON_SPRITES.robotWhite.walk[animFrameIdx];
       }
     }
@@ -1323,8 +1355,8 @@
     function setMascotSpriteState(mode) {
       const theme = currentMascotTheme || getActiveTheme();
       const imgA = document.getElementById("vn-mascot-img-a");
-      const imgB = document.getElementById("vn-mascot-img-b");
       fab.classList.remove("is-interacting");
+      animFrameIdx = 0;
 
       if (theme === "default" && imgA) {
         if (mode === "walk") {
@@ -1336,31 +1368,44 @@
           return pick.emote;
         }
       } else if (theme === "red" && imgA) {
-        imgA.src = mode === "walk" ? PONPON_SPRITES.cat.walk[0] : PONPON_SPRITES.cat.main;
+        if (mode === "walk") {
+          imgA.src = PONPON_SPRITES.weasel.walk[0];
+        } else {
+          const poses = PONPON_SPRITES.weasel.idle;
+          const pick = poses[Math.floor(Math.random() * poses.length)];
+          imgA.src = pick.src;
+          return pick.emote;
+        }
       } else if (theme === "yellow" && imgA) {
         if (mode === "walk") {
           imgA.src = PONPON_SPRITES.chick.walk[0];
-        } else if (Math.random() < 0.45) {
-          imgA.src = PONPON_SPRITES.chick.shock;
-          return "!?";
         } else {
-          imgA.src = PONPON_SPRITES.chick.look;
-          return "♪";
+          const poses = PONPON_SPRITES.chick.idle;
+          const pick = poses[Math.floor(Math.random() * poses.length)];
+          imgA.src = pick.src;
+          return pick.emote;
         }
-      } else if (theme === "green" && imgA && imgB) {
+      } else if (theme === "green" && imgA) {
         if (mode === "walk") {
-          imgA.src = PONPON_SPRITES.deerBunny.deerWalk[0];
-          imgB.src = PONPON_SPRITES.deerBunny.bunnyWalk[0];
+          imgA.src = PONPON_SPRITES.bear.walk[0];
         } else {
-          imgA.src = PONPON_SPRITES.deerBunny.deer;
-          imgB.src = PONPON_SPRITES.deerBunny.bunny;
-          fab.classList.add("is-interacting");
-          return Math.random() < 0.5 ? "♥" : "✦";
+          const poses = PONPON_SPRITES.bear.idle;
+          const pick = poses[Math.floor(Math.random() * poses.length)];
+          imgA.src = pick.src;
+          return pick.emote;
         }
-      } else if (theme === "blue") {
-        if (mode !== "walk") {
-          fab.classList.add("is-interacting");
-          return Math.random() < 0.5 ? "♪" : "♥";
+      } else if (theme === "blue" && imgA) {
+        if (mode === "owl-fly") {
+          fab.classList.add("is-flying");
+          imgA.src = PONPON_SPRITES.owl.fly[0];
+          return "✦";
+        } else {
+          fab.classList.remove("is-flying");
+          fab.style.bottom = "";
+          const poses = PONPON_SPRITES.owl.idle;
+          const pick = poses[Math.floor(Math.random() * poses.length)];
+          imgA.src = pick.src;
+          return pick.emote;
         }
       } else if ((theme === "gray" || theme === "white") && imgA) {
         const bank = theme === "gray" ? PONPON_SPRITES.robotDark : PONPON_SPRITES.robotWhite;
@@ -1383,8 +1428,7 @@
 
     function syncMascotForTheme() {
       const theme = getActiveTheme();
-      const isFlying = theme === "blue";
-      fab.classList.toggle("is-flying", isFlying);
+      fab.classList.remove("is-flying");
       fab.style.bottom = "";
       if (mascotSlot && theme !== currentMascotTheme) {
         currentMascotTheme = theme;
@@ -1723,38 +1767,69 @@
         patrolCurrentRight = Math.min(Math.max(patrolZoneMin, patrolCurrentRight), patrolZoneMax);
 
         const isOrbitFlying = fab.classList.contains("is-flying");
-        if (isOrbitFlying && (currentMascotTheme === "blue" || patrolPhase === "walk")) {
-          // Bay vòng vòng hình số 8 / elip mượt mà (2 Chim sẻ xanh & Robot khi bật cánh)
-          flightAngle += dt * (window.innerWidth <= 520 ? 1.05 : 1.25);
+        if (currentMascotTheme === "blue") {
+          // Cú mèo xanh: bình thường đứng yên dưới đất, lâu lâu cất cánh bay thẳng lên một chút rồi nhẹ nhàng hạ xuống
+          if (patrolPhase === "owl-fly") {
+            const elapsed = now - owlFlightStart;
+            const t = Math.min(1, Math.max(0, elapsed / owlFlightDuration));
+            // Smooth sine arch: rises straight up gently, hovers softly, descends back down
+            const baseGround = window.innerWidth <= 520 ? 14 : 18;
+            const liftPx = window.innerWidth <= 520 ? 38 : 50;
+            const curBottom = Math.round(baseGround + liftPx * Math.sin(t * Math.PI));
+            fab.style.bottom = `${curBottom}px`;
+            if (t >= 1) {
+              fab.classList.remove("is-flying");
+              fab.style.bottom = "";
+              patrolPhase = "idle";
+              patrolPhaseUntil = now + 6800 + Math.random() * 5200;
+              triggerCuteGesture();
+            }
+          } else if (now >= patrolPhaseUntil) {
+            clearIdleGestures();
+            if (Math.random() < 0.45) {
+              owlFlightStart = now;
+              owlFlightDuration = 4200 + Math.random() * 1400;
+              patrolPhase = "owl-fly";
+              setMascotSpriteState("owl-fly");
+            } else {
+              patrolPhase = "idle";
+              patrolPhaseUntil = now + 6200 + Math.random() * 4800;
+              triggerCuteGesture();
+            }
+          }
+        } else if (isOrbitFlying && patrolPhase === "walk") {
+          // Robot đen/trắng khi bật cánh bay vòng vòng hình số 8 / elip mượt mà
+          flightAngle += dt * (window.innerWidth <= 520 ? 0.85 : 1.0);
           const centerR = (patrolZoneMin + patrolZoneMax) / 2;
           const rx = Math.max(26, (patrolZoneMax - patrolZoneMin) * 0.48);
           const baseB = window.innerWidth <= 520 ? 74 : 92;
-          const ry = window.innerWidth <= 520 ? 22 : 34;
+          const ry = window.innerWidth <= 520 ? 20 : 30;
           const prevR = patrolCurrentRight;
           patrolCurrentRight = clampFabRight(centerR + rx * Math.sin(flightAngle));
           const nextBottom = Math.round(baseB + ry * Math.sin(flightAngle * 2));
           if (Math.abs(patrolCurrentRight - prevR) > 0.08) {
-            // Increasing right moves LEFT; decreasing right moves RIGHT
             fab.classList.toggle("facing-right", patrolCurrentRight < prevR);
           }
           fab.style.right = `${Math.round(patrolCurrentRight)}px`;
           fab.style.bottom = `${nextBottom}px`;
-          if (patrolPhase === "walk" && now >= patrolPhaseUntil) {
-            fab.classList.remove("is-walking");
+          if (now >= patrolPhaseUntil) {
+            fab.classList.remove("is-walking", "is-flying");
+            fab.style.bottom = "";
             patrolPhase = "idle";
-            patrolPhaseUntil = now + 2400 + Math.random() * 1800;
+            patrolPhaseUntil = now + 5200 + Math.random() * 3800;
             triggerCuteGesture();
           }
         } else if (patrolPhase === "walk") {
           fab.style.bottom = "";
           const diff = patrolTargetRight - patrolCurrentRight;
-          const speed = window.innerWidth <= 520 ? 20 : 28;
+          const baseSpeed = currentMascotTheme === "green" ? 13 : currentMascotTheme === "yellow" ? 15 : 18;
+          const speed = window.innerWidth <= 520 ? Math.max(10, baseSpeed - 4) : baseSpeed;
           if (Math.abs(diff) <= 1.2) {
             patrolCurrentRight = patrolTargetRight;
             fab.style.right = `${Math.round(patrolCurrentRight)}px`;
             fab.classList.remove("is-walking");
             patrolPhase = "idle";
-            patrolPhaseUntil = now + 2400 + Math.random() * 1900;
+            patrolPhaseUntil = now + 5600 + Math.random() * 4400;
             triggerCuteGesture();
           } else {
             const dir = diff > 0 ? 1 : -1;
@@ -1767,19 +1842,26 @@
           }
         } else if (now >= patrolPhaseUntil) {
           clearIdleGestures();
-          const span = Math.max(24, patrolZoneMax - patrolZoneMin);
-          let nextTarget = patrolZoneMin + Math.random() * span;
-          if (Math.abs(nextTarget - patrolCurrentRight) < Math.min(26, span * 0.45)) {
-            const mid = (patrolZoneMin + patrolZoneMax) / 2;
-            nextTarget =
-              patrolCurrentRight > mid
-                ? patrolZoneMin + Math.random() * (span * 0.35)
-                : patrolZoneMin + span * (0.65 + Math.random() * 0.35);
+          // Lâu lâu đổi biểu cảm tại chỗ trước khi thong thả đi tiếp
+          if (Math.random() < 0.35) {
+            patrolPhase = "idle";
+            patrolPhaseUntil = now + 5400 + Math.random() * 4200;
+            triggerCuteGesture();
+          } else {
+            const span = Math.max(24, patrolZoneMax - patrolZoneMin);
+            let nextTarget = patrolZoneMin + Math.random() * span;
+            if (Math.abs(nextTarget - patrolCurrentRight) < Math.min(26, span * 0.45)) {
+              const mid = (patrolZoneMin + patrolZoneMax) / 2;
+              nextTarget =
+                patrolCurrentRight > mid
+                  ? patrolZoneMin + Math.random() * (span * 0.35)
+                  : patrolZoneMin + span * (0.65 + Math.random() * 0.35);
+            }
+            patrolTargetRight = Math.round(clampFabRight(nextTarget));
+            patrolPhase = "walk";
+            patrolPhaseUntil = now + 5400 + Math.random() * 2600;
+            setMascotSpriteState("walk");
           }
-          patrolTargetRight = Math.round(clampFabRight(nextTarget));
-          patrolPhase = "walk";
-          patrolPhaseUntil = now + 3800 + Math.random() * 2000;
-          setMascotSpriteState("walk");
         }
       }
       requestAnimationFrame(stepPatrol);
