@@ -2290,7 +2290,7 @@ h1, h2, h3, p {
 .comments-banner-title {
   position: relative;
   z-index: 3;
-  margin: 0 auto -24px;
+  margin: 0 0 -24px 28px;
   width: fit-content;
   font-family: "Montserrat", "Segoe UI", sans-serif;
   font-size: clamp(32px, 4.4vw, 48px);
@@ -2300,7 +2300,7 @@ h1, h2, h3, p {
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--cwin-title);
-  text-align: center;
+  text-align: left;
   user-select: none;
   text-shadow:
     -3px -3px 0 var(--cwin-title-outline),
