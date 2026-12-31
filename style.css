@@ -2220,10 +2220,17 @@ h1, h2, h3, p {
 
 /* ================= HOME COMMENTS SECTION ================= */
 .comments-band {
+  font-family: "Mali", "Segoe UI", sans-serif;
   margin-top: 48px;
   padding: 54px 38px 38px;
   background: linear-gradient(180deg, #E3D0BA 0%, #D8C1A7 100%);
   border-top: 1px solid rgba(120, 88, 58, 0.16);
+}
+
+.comments-band button,
+.comments-band input,
+.comments-band textarea {
+  font-family: "Mali", "Segoe UI", sans-serif;
 }
 
 .comments-band > .container {
@@ -2292,12 +2299,12 @@ h1, h2, h3, p {
   z-index: 3;
   margin: 0 0 -24px 28px;
   width: fit-content;
-  font-family: "Montserrat", "Segoe UI", sans-serif;
+  font-family: "Mali", "Segoe UI", sans-serif;
   font-size: clamp(32px, 4.4vw, 48px);
-  font-weight: 800;
+  font-weight: 700;
   font-style: normal;
   line-height: 1;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--cwin-title);
   text-align: left;
