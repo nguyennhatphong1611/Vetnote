@@ -2332,14 +2332,26 @@ h1, h2, h3, p {
 
 .comments-win-address {
   flex: 1;
-  height: 28px;
+  height: 30px;
   background: var(--cwin-bar);
   border-radius: 999px;
   display: flex;
   align-items: center;
-  justify-content: flex-end;
-  padding: 0 13px;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0 13px 0 16px;
   color: #FFF8EE;
+}
+
+.comments-win-address-text {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: #FFF8EE;
+  opacity: 0.96;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .comments-win-search {
