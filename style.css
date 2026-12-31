@@ -2210,15 +2210,31 @@ h1, h2, h3, p {
 /* ================= HOME COMMENTS SECTION ================= */
 .comments-band {
   margin-top: 48px;
-  padding: 48px 0 56px;
-  background: var(--bg-beige);
-  border-top: 1px solid var(--border);
+  padding: 36px 38px;
+  background: linear-gradient(180deg, #433125 0%, #33241A 100%);
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.comments-band > .container {
+  max-width: none;
+  width: 100%;
+  padding: 0;
 }
 
 .comments-shell {
-  max-width: 900px;
-  margin: 0 auto;
+  max-width: none;
+  width: 100%;
+  margin: 0;
 }
+
+/* High-contrast outer backdrop per theme so the window frame pops clearly */
+:root[data-theme="red"] .comments-band { background: linear-gradient(180deg, #541B27 0%, #3E121B 100%); }
+:root[data-theme="yellow"] .comments-band { background: linear-gradient(180deg, #523914 0%, #3E2A0D 100%); }
+:root[data-theme="green"] .comments-band { background: linear-gradient(180deg, #214433 0%, #173225 100%); }
+:root[data-theme="blue"] .comments-band { background: linear-gradient(180deg, #1E3552 0%, #15263D 100%); }
+:root[data-theme="gray"] .comments-band { background: linear-gradient(180deg, #32363F 0%, #242830 100%); }
+:root[data-theme="white"] .comments-band { background: linear-gradient(180deg, #262930 0%, #1B1E24 100%); }
+:root[data-theme="black"] .comments-band { background: linear-gradient(180deg, #3A3D4A 0%, #2F323E 100%); }
 
 /* Retro Browser / Message Window Frame for Comments */
 .comments-window {
@@ -2229,10 +2245,10 @@ h1, h2, h3, p {
   background: var(--cwin-frame);
   padding: 14px 14px 16px;
   border-radius: 16px;
-  border: 1px solid rgba(38, 29, 23, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.22);
   box-shadow:
-    0 26px 56px -14px rgba(38, 29, 23, 0.24),
-    0 10px 22px -6px rgba(38, 29, 23, 0.12),
+    0 28px 60px -12px rgba(15, 10, 6, 0.45),
+    0 10px 24px -6px rgba(15, 10, 6, 0.28),
     inset 0 1px 0 rgba(255, 255, 255, 0.45);
 }
 
@@ -2244,16 +2260,23 @@ h1, h2, h3, p {
   --cwin-icon: #9C724E;
 }
 
+:root[data-theme="red"] .comments-window { --cwin-frame: #E8BDC5; --cwin-screen: #FFF8F9; }
+:root[data-theme="yellow"] .comments-window { --cwin-frame: #E8D2A6; --cwin-screen: #FFFDF5; }
+:root[data-theme="green"] .comments-window { --cwin-frame: #BED8C8; --cwin-screen: #F6FBF8; }
+:root[data-theme="blue"] .comments-window { --cwin-frame: #BBD0E8; --cwin-screen: #F5F9FF; }
+:root[data-theme="gray"] .comments-window { --cwin-frame: #CFD4DC; --cwin-screen: #F9FAFC; }
+:root[data-theme="white"] .comments-window { --cwin-frame: #D9DDE4; --cwin-screen: #FFFFFF; }
+
 :root[data-theme="black"] .comments-window {
-  --cwin-frame: #2A2A33;
-  --cwin-screen: #16161B;
-  --cwin-bar: #3A3A46;
-  --cwin-icon: #D0D0DC;
-  border-color: #3C3C48;
+  --cwin-frame: #23242C;
+  --cwin-screen: #131318;
+  --cwin-bar: #353744;
+  --cwin-icon: #D6D8E4;
+  border-color: rgba(255, 255, 255, 0.12);
   box-shadow:
-    0 26px 56px -12px rgba(0, 0, 0, 0.68),
-    0 10px 22px rgba(0, 0, 0, 0.48),
-    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    0 28px 60px -12px rgba(0, 0, 0, 0.72),
+    0 10px 24px rgba(0, 0, 0, 0.52),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
 .comments-win-bar {
@@ -2692,7 +2715,7 @@ h1, h2, h3, p {
 
 @media (max-width: 680px) {
   .comments-band {
-    padding: 36px 0 44px;
+    padding: 18px 14px;
   }
 
   .comments-window {
@@ -3459,8 +3482,7 @@ body {
 }
 
 .comments-band {
-  background: var(--bg-beige);
-  border-top: 1px solid var(--border);
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .comment-composer,
