@@ -3022,7 +3022,7 @@ body {
   background-color: #1F1712;
   background-image: var(--hero-overlay), url("images/hero-vetnote.jpg?v=20261231pixel");
   background-size: cover;
-  background-position: center 42%;
+  background-position: center bottom;
   border-bottom: none;
   padding: 68px 0 98px;
   color: #FFFFFF;
