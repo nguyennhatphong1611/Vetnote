@@ -2236,47 +2236,38 @@ h1, h2, h3, p {
 :root[data-theme="white"] .comments-band { background: linear-gradient(180deg, #262930 0%, #1B1E24 100%); }
 :root[data-theme="black"] .comments-band { background: linear-gradient(180deg, #3A3D4A 0%, #2F323E 100%); }
 
-/* Retro Browser / Message Window Frame for Comments */
+/* Retro Browser / Message Window Frame for Comments (floats directly over .comments-band) */
 .comments-window {
-  --cwin-frame: var(--border-strong);
   --cwin-screen: #FFF8EE;
   --cwin-bar: var(--accent);
   --cwin-icon: var(--accent);
-  background: var(--cwin-frame);
-  padding: 14px 14px 16px;
-  border-radius: 16px;
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  box-shadow:
-    0 28px 60px -12px rgba(15, 10, 6, 0.45),
-    0 10px 24px -6px rgba(15, 10, 6, 0.28),
-    inset 0 1px 0 rgba(255, 255, 255, 0.45);
+  background: transparent;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  filter: drop-shadow(0 18px 34px rgba(15, 10, 6, 0.34)) drop-shadow(0 4px 10px rgba(15, 10, 6, 0.2));
 }
 
 :root:not([data-theme]) .comments-window,
 :root[data-theme="default"] .comments-window {
-  --cwin-frame: #DFC7AC;
   --cwin-screen: #FFF8EE;
   --cwin-bar: #B28760;
   --cwin-icon: #9C724E;
 }
 
-:root[data-theme="red"] .comments-window { --cwin-frame: #E8BDC5; --cwin-screen: #FFF8F9; }
-:root[data-theme="yellow"] .comments-window { --cwin-frame: #E8D2A6; --cwin-screen: #FFFDF5; }
-:root[data-theme="green"] .comments-window { --cwin-frame: #BED8C8; --cwin-screen: #F6FBF8; }
-:root[data-theme="blue"] .comments-window { --cwin-frame: #BBD0E8; --cwin-screen: #F5F9FF; }
-:root[data-theme="gray"] .comments-window { --cwin-frame: #CFD4DC; --cwin-screen: #F9FAFC; }
-:root[data-theme="white"] .comments-window { --cwin-frame: #D9DDE4; --cwin-screen: #FFFFFF; }
+:root[data-theme="red"] .comments-window { --cwin-screen: #FFF8F9; }
+:root[data-theme="yellow"] .comments-window { --cwin-screen: #FFFDF5; }
+:root[data-theme="green"] .comments-window { --cwin-screen: #F6FBF8; }
+:root[data-theme="blue"] .comments-window { --cwin-screen: #F5F9FF; }
+:root[data-theme="gray"] .comments-window { --cwin-screen: #F9FAFC; }
+:root[data-theme="white"] .comments-window { --cwin-screen: #FFFFFF; }
 
 :root[data-theme="black"] .comments-window {
-  --cwin-frame: #23242C;
   --cwin-screen: #131318;
   --cwin-bar: #353744;
   --cwin-icon: #D6D8E4;
-  border-color: rgba(255, 255, 255, 0.12);
-  box-shadow:
-    0 28px 60px -12px rgba(0, 0, 0, 0.72),
-    0 10px 24px rgba(0, 0, 0, 0.52),
-    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  filter: drop-shadow(0 20px 38px rgba(0, 0, 0, 0.65)) drop-shadow(0 6px 14px rgba(0, 0, 0, 0.45));
 }
 
 .comments-win-bar {
