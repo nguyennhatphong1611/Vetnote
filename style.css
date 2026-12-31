@@ -2211,8 +2211,8 @@ h1, h2, h3, p {
 .comments-band {
   margin-top: 48px;
   padding: 36px 38px;
-  background: linear-gradient(180deg, #433125 0%, #33241A 100%);
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  background: linear-gradient(180deg, #E3D0BA 0%, #D8C1A7 100%);
+  border-top: 1px solid rgba(120, 88, 58, 0.16);
 }
 
 .comments-band > .container {
@@ -2227,14 +2227,14 @@ h1, h2, h3, p {
   margin: 0;
 }
 
-/* High-contrast outer backdrop per theme so the window frame pops clearly */
-:root[data-theme="red"] .comments-band { background: linear-gradient(180deg, #541B27 0%, #3E121B 100%); }
-:root[data-theme="yellow"] .comments-band { background: linear-gradient(180deg, #523914 0%, #3E2A0D 100%); }
-:root[data-theme="green"] .comments-band { background: linear-gradient(180deg, #214433 0%, #173225 100%); }
-:root[data-theme="blue"] .comments-band { background: linear-gradient(180deg, #1E3552 0%, #15263D 100%); }
-:root[data-theme="gray"] .comments-band { background: linear-gradient(180deg, #32363F 0%, #242830 100%); }
-:root[data-theme="white"] .comments-band { background: linear-gradient(180deg, #262930 0%, #1B1E24 100%); }
-:root[data-theme="black"] .comments-band { background: linear-gradient(180deg, #3A3D4A 0%, #2F323E 100%); }
+/* Warm medium-light backdrop per theme so the bright window pops without overpowering the footer */
+:root[data-theme="red"] .comments-band { background: linear-gradient(180deg, #EDC8CF 0%, #E3B6BF 100%); }
+:root[data-theme="yellow"] .comments-band { background: linear-gradient(180deg, #F0E1BA 0%, #E6D3A1 100%); }
+:root[data-theme="green"] .comments-band { background: linear-gradient(180deg, #C9E1D1 0%, #B8D5C2 100%); }
+:root[data-theme="blue"] .comments-band { background: linear-gradient(180deg, #C6DBEF 0%, #B4CEE7 100%); }
+:root[data-theme="gray"] .comments-band { background: linear-gradient(180deg, #D7DCE4 0%, #C9CFD9 100%); }
+:root[data-theme="white"] .comments-band { background: linear-gradient(180deg, #E4E7ED 0%, #D8DCE4 100%); }
+:root[data-theme="black"] .comments-band { background: linear-gradient(180deg, #2B2D36 0%, #22242D 100%); }
 
 /* Retro Browser / Message Window Frame for Comments (floats directly over .comments-band) */
 .comments-window {
@@ -2246,7 +2246,7 @@ h1, h2, h3, p {
   border: none;
   border-radius: 0;
   box-shadow: none;
-  filter: drop-shadow(0 18px 34px rgba(15, 10, 6, 0.34)) drop-shadow(0 4px 10px rgba(15, 10, 6, 0.2));
+  filter: drop-shadow(0 16px 28px rgba(62, 42, 24, 0.18)) drop-shadow(0 4px 10px rgba(62, 42, 24, 0.10));
 }
 
 :root:not([data-theme]) .comments-window,
