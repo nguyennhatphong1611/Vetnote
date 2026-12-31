@@ -1872,13 +1872,12 @@ h1, h2, h3, p {
 }
 
 :root[data-theme="green"] body {
-  background-color: #F0F8FF;
-  background-image:
-    radial-gradient(rgba(22, 163, 74, 0.14) 3px, transparent 3.5px),
-    radial-gradient(rgba(21, 128, 61, 0.08) 2px, transparent 2.5px);
-  background-size: 40px 40px;
-  background-position: 0 0, 20px 20px;
+  background-color: #F4FBF7;
+  background-image: url("images/bg-theme-green.jpg");
+  background-size: cover;
+  background-position: center top;
   background-attachment: fixed;
+  background-repeat: no-repeat;
 }
 
 :root[data-theme="blue"] {
@@ -2922,25 +2921,21 @@ body {
 }
 
 :root[data-theme="green"] body {
-  background-color: var(--bg-page);
-  background-image:
-    radial-gradient(rgba(46, 125, 71, 0.14) 2.8px, transparent 3.4px),
-    radial-gradient(rgba(30, 92, 51, 0.085) 2px, transparent 2.5px);
-  background-size: 40px 40px;
-  background-position: 0 0, 20px 20px;
+  background-color: #F4FBF7;
+  background-image: url("images/bg-theme-green.jpg");
+  background-size: cover;
+  background-position: center top;
   background-attachment: fixed;
+  background-repeat: no-repeat;
 }
 
 :root[data-theme="blue"] body {
-  background-color: var(--bg-page);
-  background-image: repeating-linear-gradient(
-    0deg,
-    rgba(29, 93, 199, 0.055) 0px,
-    rgba(29, 93, 199, 0.055) 2px,
-    transparent 2px,
-    transparent 26px
-  );
+  background-color: #F0F6FA;
+  background-image: url("images/bg-theme-blue.jpg");
+  background-size: cover;
+  background-position: center top;
   background-attachment: fixed;
+  background-repeat: no-repeat;
 }
 
 :root[data-theme="gray"] body {
