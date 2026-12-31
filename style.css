@@ -2304,7 +2304,20 @@ h1, h2, h3, p {
 }
 
 .comments-win-tab-title {
-  opacity: 0.9;
+  text-transform: uppercase;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: var(--ink);
+  opacity: 1;
+}
+
+:root:not([data-theme]) .comments-win-tab-title,
+:root[data-theme="default"] .comments-win-tab-title {
+  color: #5C3A21;
+}
+
+:root[data-theme="black"] .comments-win-tab-title {
+  color: #F2F4FC;
 }
 
 .comments-win-tab-x {
