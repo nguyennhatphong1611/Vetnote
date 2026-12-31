@@ -487,12 +487,14 @@
       : "";
     el.innerHTML = `<span class="avatar-core">${coreHtml}</span>${frameHtml}`;
   }
+  window.renderVetNoteAvatar = renderAvatarEl;
 
   function renderTopbarUser(user) {
     if (!user) return;
     document.getElementById("user-display").textContent = `${user.name}, ${user.mssv}`;
     document.getElementById("home-greeting").textContent = `Xin chào, ${user.name}`;
     renderAvatarEl(document.getElementById("topbar-avatar"), user);
+    renderAvatarEl(document.getElementById("home-comment-avatar"), user);
   }
 
   // ================= AUTH =================

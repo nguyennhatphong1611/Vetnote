@@ -207,11 +207,38 @@
     }
   }
 
+  function renderComposerAvatar(avatarEl, user) {
+    if (!avatarEl) return;
+    if (user && user.name) {
+      if (typeof window.renderVetNoteAvatar === "function") {
+        window.renderVetNoteAvatar(avatarEl, user);
+        return;
+      }
+      avatarEl.classList.remove("has-frame");
+      const coreHtml = user.avatar
+        ? `<img src="${esc(user.avatar)}" alt="${esc(user.name)}">`
+        : esc(getInitial(user.name));
+      avatarEl.innerHTML = `<span class="avatar-core">${coreHtml}</span>`;
+      return;
+    }
+    avatarEl.classList.remove("has-frame");
+    avatarEl.innerHTML = `<span class="avatar-core"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>`;
+  }
+
+  function autoResizeInput(el) {
+    if (!el) return;
+    el.style.height = "28px";
+    const nextH = Math.min(Math.max(el.scrollHeight, 28), 180);
+    el.style.height = `${nextH}px`;
+    el.style.overflowY = el.scrollHeight > 180 ? "auto" : "hidden";
+  }
+
   function renderComments() {
     const listEl = document.getElementById("home-comments-list");
     const countEl = document.getElementById("home-comments-count");
     const statusEl = document.getElementById("home-comments-status");
     const userLabelEl = document.getElementById("home-comments-author-label");
+    const avatarEl = document.getElementById("home-comment-avatar");
     const inputEl = document.getElementById("home-comment-input");
     const submitBtn = document.getElementById("home-comment-submit");
     if (!listEl) return;
@@ -220,23 +247,32 @@
     const user = getCurrentUser();
     const isLoggedIn = Boolean(user && user.name);
 
+    renderComposerAvatar(avatarEl, user);
+
     if (userLabelEl) {
       if (isLoggedIn) {
-        userLabelEl.textContent = `Bình luận với tên: ${user.name}${user.role === "instructor" ? " (Giảng viên)" : ""}`;
+        userLabelEl.hidden = true;
+        userLabelEl.textContent = "";
       } else {
-        userLabelEl.innerHTML = `Cần tài khoản để gửi bình luận · <button type="button" class="btn-link" data-cmt-auth="login">Đăng nhập</button> hoặc <button type="button" class="btn-link" data-cmt-auth="register">Đăng ký</button>`;
+        userLabelEl.hidden = false;
+        userLabelEl.innerHTML = `<button type="button" class="btn-link" data-cmt-auth="login">Đăng nhập</button> hoặc <button type="button" class="btn-link" data-cmt-auth="register">Đăng ký</button> để bình luận`;
       }
     }
 
     if (inputEl) {
-      inputEl.placeholder = "Bình luận, góp ý để cải thiện web mỗi ngày nhé!";
+      inputEl.placeholder = "Viết bình luận...";
       inputEl.readOnly = !isLoggedIn;
       inputEl.setAttribute("aria-disabled", String(!isLoggedIn));
-      if (!isLoggedIn) inputEl.value = "";
+      if (!isLoggedIn) {
+        inputEl.value = "";
+        autoResizeInput(inputEl);
+      }
     }
 
     if (submitBtn) {
-      submitBtn.textContent = isLoggedIn ? "Gửi bình luận" : "Đăng nhập để bình luận";
+      const label = isLoggedIn ? "Gửi bình luận" : "Đăng nhập để bình luận";
+      submitBtn.setAttribute("aria-label", label);
+      submitBtn.setAttribute("title", label);
     }
 
     const total = comments.length;
@@ -399,9 +435,16 @@
 
     const form = document.getElementById("home-comment-form");
     const input = document.getElementById("home-comment-input");
-    const refreshBtn = document.getElementById("home-comments-refresh");
 
     if (form && input) {
+      autoResizeInput(input);
+      input.addEventListener("input", () => autoResizeInput(input));
+      input.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" && !e.shiftKey) {
+          e.preventDefault();
+          form.requestSubmit();
+        }
+      });
       input.addEventListener("click", () => {
         const user = getCurrentUser();
         if (!user || !user.name) {
@@ -419,13 +462,8 @@
         const text = input.value.trim();
         if (!text) return;
         input.value = "";
+        autoResizeInput(input);
         await addComment(text, "");
-      });
-    }
-
-    if (refreshBtn) {
-      refreshBtn.addEventListener("click", () => {
-        loadCommentsFromSheets(false);
       });
     }
 
