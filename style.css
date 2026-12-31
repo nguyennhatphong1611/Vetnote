@@ -508,23 +508,36 @@ h1, h2, h3, p {
   transition: color 0.15s ease;
 }
 
+.nav-link::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 14px;
+  height: 1.5px;
+  border-radius: 2px;
+  background: var(--border-strong);
+  opacity: 0.8;
+  transform: translateX(-50%);
+  transition: width 0.22s cubic-bezier(0.22, 1, 0.36, 1), height 0.22s ease, background-color 0.2s ease, opacity 0.2s ease;
+}
+
 .nav-link:hover {
   color: var(--ink);
+}
+
+.nav-link:hover::after,
+.nav-link.active::after {
+  width: calc(100% - 32px);
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+  background: var(--ink);
+  opacity: 1;
 }
 
 .nav-link.active {
   color: var(--ink);
   font-weight: 700;
-}
-
-.nav-link.active::after {
-  content: "";
-  position: absolute;
-  left: 16px;
-  right: 16px;
-  bottom: 0;
-  height: 2px;
-  background: var(--ink);
 }
 
 .nav-link-accent {
@@ -1811,15 +1824,12 @@ h1, h2, h3, p {
 }
 
 :root[data-theme="red"] body {
-  background-color: #FFF5F5;
-  background-image: repeating-linear-gradient(
-    90deg,
-    rgba(220, 38, 38, 0.055) 0px,
-    rgba(220, 38, 38, 0.055) 2px,
-    transparent 2px,
-    transparent 28px
-  );
+  background-color: #FFF7F7;
+  background-image: url("images/bg-theme-red.jpg");
+  background-size: cover;
+  background-position: center top;
   background-attachment: fixed;
+  background-repeat: no-repeat;
 }
 
 :root[data-theme="yellow"] {
@@ -2896,15 +2906,12 @@ body {
 }
 
 :root[data-theme="red"] body {
-  background-color: var(--bg-page);
-  background-image: repeating-linear-gradient(
-    90deg,
-    rgba(198, 40, 40, 0.055) 0px,
-    rgba(198, 40, 40, 0.055) 2px,
-    transparent 2px,
-    transparent 28px
-  );
+  background-color: #FFF7F7;
+  background-image: url("images/bg-theme-red.jpg");
+  background-size: cover;
+  background-position: center top;
   background-attachment: fixed;
+  background-repeat: no-repeat;
 }
 
 :root[data-theme="yellow"] body {
@@ -2995,6 +3002,7 @@ body {
   letter-spacing: -0.01em;
 }
 
+.nav-link:hover::after,
 .nav-link.active::after {
   height: 3px;
   border-radius: 3px 3px 0 0;
