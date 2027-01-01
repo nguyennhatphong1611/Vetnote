@@ -3158,7 +3158,7 @@ body {
 :root[data-theme="white"] .hero-band {
   position: relative;
   background-color: #1F1712;
-  background-image: var(--hero-overlay), url("images/hero-vetnote.jpg?v=20261231windowsill");
+  background-image: var(--hero-overlay), url("images/hero-vetnote.jpg?v=20270101books");
   background-size: cover;
   background-position: center bottom;
   border-bottom: none;
