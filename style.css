@@ -2194,6 +2194,13 @@ h1, h2, h3, p {
   background: rgba(20, 22, 27, 0.1);
 }
 
+:root[data-theme="gray"] .vn-bird-perch,
+:root[data-theme="black"] .vn-bird-perch {
+  background: rgba(20, 22, 27, 0.08);
+  border-color: rgba(20, 22, 27, 0.36);
+  box-shadow: 0 0 0 3px rgba(20, 22, 27, 0.06), inset 0 2px 5px rgba(20, 22, 27, 0.08);
+}
+
 :root[data-theme="gray"] .vn-ai-msg-user,
 :root[data-theme="black"] .vn-ai-msg-user {
   background: #E2E6EF;

@@ -826,10 +826,10 @@
       }
       @keyframes vn-bird-perch-bob {
         0%, 100% {
-          transform: translateY(0px) rotate(-1deg);
+          transform: translateY(1px) rotate(-0.8deg);
         }
         50% {
-          transform: translateY(-4px) rotate(1deg);
+          transform: translateY(-2px) rotate(0.8deg);
         }
       }
       @keyframes vn-wing-flap-front {
@@ -889,7 +889,7 @@
         align-items: center;
         justify-content: space-between;
         gap: 10px;
-        padding: 13px 16px 13px 20px;
+        padding: 10px 16px 10px 16px;
         background: var(--ink, #261D17);
         color: #FFFFFF;
         cursor: grab;
@@ -902,13 +902,17 @@
       .vn-ai-header-brand {
         display: flex;
         align-items: center;
-        gap: 10px;
+        gap: 12px;
         min-width: 0;
       }
       .vn-bird-perch {
-        width: 48px;
-        height: 36px;
-        margin-left: 2px;
+        width: 56px;
+        height: 56px;
+        margin-left: 0;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.14);
+        border: 2px solid rgba(255, 255, 255, 0.58);
+        box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.08), inset 0 2px 6px rgba(0, 0, 0, 0.2);
         flex-shrink: 0;
       }
       .vn-ai-header-title {
@@ -1557,11 +1561,11 @@
 
       // Measure the actual #vn-bird-perch slot inside the header for pixel-accurate alignment
       const perchEl = document.getElementById("vn-bird-perch");
-      const headerPadLeft = 20;
-      const perchWidth = perchEl ? perchEl.offsetWidth || 48 : 48;
-      const perchHeight = perchEl ? perchEl.offsetHeight || 36 : 36;
-      const perchLeftInPanel = perchEl && perchEl.offsetLeft ? perchEl.offsetLeft : headerPadLeft + 2;
-      const perchTopInPanel = perchEl && perchEl.offsetTop ? perchEl.offsetTop : 13;
+      const headerPadLeft = 16;
+      const perchWidth = perchEl ? perchEl.offsetWidth || 56 : 56;
+      const perchHeight = perchEl ? perchEl.offsetHeight || 56 : 56;
+      const perchLeftInPanel = perchEl && perchEl.offsetLeft ? perchEl.offsetLeft : headerPadLeft;
+      const perchTopInPanel = perchEl && perchEl.offsetTop ? perchEl.offsetTop : 10;
 
       const targetCx = panelLeft + perchLeftInPanel + perchWidth / 2;
       const targetCy = panelTop + perchTopInPanel + perchHeight / 2;
@@ -1569,7 +1573,12 @@
       const dx = Math.round(targetCx - baseCx);
       const dy = Math.round(targetCy - baseCy);
 
-      const targetScale = Math.min(0.66, (perchWidth - 4) / Math.max(birdWidth, 1));
+      const innerFit = Math.min(perchWidth, perchHeight) - 8;
+      const targetScale = Math.min(
+        0.94,
+        innerFit / Math.max(birdWidth, 1),
+        innerFit / Math.max(birdHeight, 1)
+      );
 
       if (instant) {
         fab.style.transition = "none";
