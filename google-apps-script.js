@@ -619,10 +619,17 @@ function doPost(e) {
         var eVals = sheetEditC.getDataRange().getValues();
         var editCId = String(p.commentId || "").trim();
         var newText = String(p.text || "").trim();
+        var reqMssv = String(p.mssv || "").trim().toLowerCase();
+        var reqName = String(p.name || "").trim().toLowerCase();
         if (editCId && newText) {
           for (var ei = eVals.length - 1; ei >= 1; ei--) {
             if (String(eVals[ei][0] || "").trim() === editCId) {
-              sheetEditC.getRange(ei + 1, 7).setValue(newText);
+              var rowCMssv = String(eVals[ei][4] || "").trim().toLowerCase();
+              var rowCName = String(eVals[ei][3] || "").trim().toLowerCase();
+              var isOwner = (reqMssv && rowCMssv) ? (reqMssv === rowCMssv) : (reqName && reqName === rowCName);
+              if (isOwner) {
+                sheetEditC.getRange(ei + 1, 7).setValue(newText);
+              }
               break;
             }
           }
@@ -634,12 +641,25 @@ function doPost(e) {
       if (sheetDelC) {
         var dVals = sheetDelC.getDataRange().getValues();
         var delCId = String(p.commentId || "").trim();
+        var delReqMssv = String(p.mssv || "").trim().toLowerCase();
+        var delReqName = String(p.name || "").trim().toLowerCase();
         if (delCId) {
-          for (var di = dVals.length - 1; di >= 1; di--) {
-            var rowId = String(dVals[di][0] || "").trim();
-            var rowParentId = String(dVals[di][1] || "").trim();
-            if (rowId === delCId || rowParentId === delCId) {
-              sheetDelC.deleteRow(di + 1);
+          var canDel = false;
+          for (var dj = dVals.length - 1; dj >= 1; dj--) {
+            if (String(dVals[dj][0] || "").trim() === delCId) {
+              var dRowMssv = String(dVals[dj][4] || "").trim().toLowerCase();
+              var dRowName = String(dVals[dj][3] || "").trim().toLowerCase();
+              canDel = (delReqMssv && dRowMssv) ? (delReqMssv === dRowMssv) : (delReqName && delReqName === dRowName);
+              break;
+            }
+          }
+          if (canDel) {
+            for (var di = dVals.length - 1; di >= 1; di--) {
+              var rowId = String(dVals[di][0] || "").trim();
+              var rowParentId = String(dVals[di][1] || "").trim();
+              if (rowId === delCId || rowParentId === delCId) {
+                sheetDelC.deleteRow(di + 1);
+              }
             }
           }
         }

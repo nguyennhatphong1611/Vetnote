@@ -13,6 +13,7 @@
   let comments = loadCache();
   let replyTargetId = null;
   let editTargetId = null;
+  let deleteTargetId = null;
   let isLoading = false;
   let syncNotice = "";
 
@@ -310,32 +311,47 @@
       repliesMap[pid].sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
     }
 
-    function canManageComment(item) {
-      if (!user || !user.name) return false;
-      if (user.role === "instructor") return true;
+    function isOwnComment(item) {
+      if (!user || !user.name || !item) return false;
       const uMssv = String(user.mssv || "").trim().toLowerCase();
       const cMssv = String(item.mssv || "").trim().toLowerCase();
       if (uMssv && cMssv) return uMssv === cMssv;
       return String(user.name).trim().toLowerCase() === String(item.name || "").trim().toLowerCase();
     }
 
-    function renderEditForm(item) {
+    function renderEditPanel(item) {
+      if (editTargetId !== item.id || !isOwnComment(item)) return "";
       return `
         <form class="cmt-edit-form" data-edit-for="${esc(item.id)}">
           <textarea class="cmt-edit-input" rows="2" maxlength="1000" required>${esc(item.text)}</textarea>
-          <div class="cmt-edit-actions">
+          <div class="cmt-inline-confirm-actions">
+            <button type="submit" class="btn btn-dark btn-sm">Xác nhận</button>
             <button type="button" class="btn btn-outline btn-sm" data-cmt-cancel-edit>Hủy</button>
-            <button type="submit" class="btn btn-dark btn-sm">Lưu</button>
           </div>
         </form>
       `;
     }
 
-    function renderManageButtons(item) {
-      if (!canManageComment(item)) return "";
+    function renderDeleteConfirm(item) {
+      if (deleteTargetId !== item.id || !isOwnComment(item)) return "";
       return `
-        <button type="button" class="cmt-action" data-cmt-edit="${esc(item.id)}">Chỉnh sửa</button>
-        <button type="button" class="cmt-action cmt-action-delete" data-cmt-delete="${esc(item.id)}">Xóa</button>
+        <div class="cmt-delete-confirm" role="alertdialog" aria-label="Xác nhận xóa bình luận">
+          <span class="cmt-delete-confirm-text">Bạn chắc chắn muốn xóa bình luận này?</span>
+          <div class="cmt-inline-confirm-actions">
+            <button type="button" class="btn btn-danger-sm" data-cmt-confirm-delete="${esc(item.id)}">Xác nhận</button>
+            <button type="button" class="btn btn-outline btn-sm" data-cmt-cancel-delete>Hủy</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderManageButtons(item) {
+      if (!isOwnComment(item)) return "";
+      const isEd = editTargetId === item.id;
+      const isDel = deleteTargetId === item.id;
+      return `
+        <button type="button" class="cmt-action ${isEd ? "is-active-manage" : ""}" data-cmt-edit="${esc(item.id)}">Chỉnh sửa</button>
+        <button type="button" class="cmt-action cmt-action-delete ${isDel ? "is-active-delete" : ""}" data-cmt-delete="${esc(item.id)}">Xóa</button>
       `;
     }
 
@@ -343,7 +359,6 @@
       .map((c) => {
         const replies = repliesMap[c.id] || [];
         const isInst = c.role === "instructor";
-        const isEditing = editTargetId === c.id;
         const replyFormHtml =
           replyTargetId === c.id
             ? `
@@ -360,7 +375,6 @@
               ${replies
                 .map((r) => {
                   const rInst = r.role === "instructor";
-                  const rEditing = editTargetId === r.id;
                   return `
                     <div class="cmt-item cmt-item-reply">
                       <div class="cmt-avatar cmt-avatar-sm ${rInst ? "is-inst" : ""}">${esc(getInitial(r.name))}</div>
@@ -371,11 +385,13 @@
                           <span class="cmt-time">${esc(formatTime(r.createdAt))}</span>
                           ${r.edited ? `<span class="cmt-edited-tag">(đã chỉnh sửa)</span>` : ""}
                         </div>
-                        ${rEditing ? renderEditForm(r) : `<p class="cmt-text">${esc(r.text)}</p>`}
+                        <p class="cmt-text">${esc(r.text)}</p>
                         <div class="cmt-actions">
                           ${renderReactionButtons(r, voterId)}
                           ${renderManageButtons(r)}
                         </div>
+                        ${renderEditPanel(r)}
+                        ${renderDeleteConfirm(r)}
                       </div>
                     </div>
                   `;
@@ -394,7 +410,7 @@
                 <span class="cmt-time">${esc(formatTime(c.createdAt))}</span>
                 ${c.edited ? `<span class="cmt-edited-tag">(đã chỉnh sửa)</span>` : ""}
               </div>
-              ${isEditing ? renderEditForm(c) : `<p class="cmt-text">${esc(c.text)}</p>`}
+              <p class="cmt-text">${esc(c.text)}</p>
               <div class="cmt-actions">
                 ${renderReactionButtons(c, voterId)}
                 <button type="button" class="cmt-action cmt-reply-btn" data-cmt-reply="${esc(c.id)}">
@@ -402,6 +418,8 @@
                 </button>
                 ${renderManageButtons(c)}
               </div>
+              ${renderEditPanel(c)}
+              ${renderDeleteConfirm(c)}
               ${replyFormHtml}
               ${repliesHtml}
             </div>
@@ -469,13 +487,23 @@
     const section = document.getElementById("home-comments-section");
     if (!section) return;
 
+    function isAuthorOf(item) {
+      const user = getCurrentUser();
+      if (!user || !user.name || !item) return false;
+      const uMssv = String(user.mssv || "").trim().toLowerCase();
+      const cMssv = String(item.mssv || "").trim().toLowerCase();
+      if (uMssv && cMssv) return uMssv === cMssv;
+      return String(user.name).trim().toLowerCase() === String(item.name || "").trim().toLowerCase();
+    }
+
     async function editComment(commentId, newText) {
       const item = comments.find((c) => c.id === commentId);
       const clean = String(newText || "").trim();
-      if (!item || !clean) return;
+      if (!item || !clean || !isAuthorOf(item)) return;
       item.text = clean;
       item.edited = true;
       editTargetId = null;
+      deleteTargetId = null;
       saveCache(comments);
       renderComments();
       const user = getCurrentUser();
@@ -483,15 +511,16 @@
         commentId,
         text: clean,
         mssv: user ? String(user.mssv || "") : "",
-        role: user ? String(user.role || "student") : "student"
+        name: user ? String(user.name || "") : ""
       });
     }
 
     async function deleteComment(commentId) {
-      const exists = comments.some((c) => c.id === commentId);
-      if (!exists) return;
+      const item = comments.find((c) => c.id === commentId);
+      if (!item || !isAuthorOf(item)) return;
       comments = comments.filter((c) => c.id !== commentId && c.parentId !== commentId);
       if (editTargetId === commentId) editTargetId = null;
+      if (deleteTargetId === commentId) deleteTargetId = null;
       if (replyTargetId === commentId) replyTargetId = null;
       saveCache(comments);
       renderComments();
@@ -499,7 +528,7 @@
       await postToSheets("delete_comment", {
         commentId,
         mssv: user ? String(user.mssv || "") : "",
-        role: user ? String(user.role || "student") : "student"
+        name: user ? String(user.name || "") : ""
       });
     }
 
@@ -554,6 +583,7 @@
       if (editBtn) {
         const id = editBtn.getAttribute("data-cmt-edit");
         editTargetId = editTargetId === id ? null : id;
+        deleteTargetId = null;
         replyTargetId = null;
         renderComments();
         if (editTargetId) {
@@ -575,9 +605,23 @@
       const delBtn = e.target.closest("[data-cmt-delete]");
       if (delBtn) {
         const id = delBtn.getAttribute("data-cmt-delete");
-        if (window.confirm("Bạn có chắc muốn xóa bình luận này không?")) {
-          await deleteComment(id);
-        }
+        deleteTargetId = deleteTargetId === id ? null : id;
+        editTargetId = null;
+        replyTargetId = null;
+        renderComments();
+        return;
+      }
+
+      const confirmDelBtn = e.target.closest("[data-cmt-confirm-delete]");
+      if (confirmDelBtn) {
+        const id = confirmDelBtn.getAttribute("data-cmt-confirm-delete");
+        await deleteComment(id);
+        return;
+      }
+
+      if (e.target.closest("[data-cmt-cancel-delete]")) {
+        deleteTargetId = null;
+        renderComments();
         return;
       }
 
@@ -591,6 +635,7 @@
         const id = replyBtn.getAttribute("data-cmt-reply");
         replyTargetId = replyTargetId === id ? null : id;
         editTargetId = null;
+        deleteTargetId = null;
         renderComments();
         if (replyTargetId) {
           const replyInput = section.querySelector(`.cmt-reply-form[data-reply-for="${replyTargetId}"] .cmt-reply-input`);

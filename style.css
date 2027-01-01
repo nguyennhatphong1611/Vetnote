@@ -2590,9 +2590,17 @@ h1, h2, h3, p {
   font-style: italic;
 }
 
-.cmt-action-delete:hover {
+.cmt-action-delete:hover,
+.cmt-action-delete.is-active-delete {
   color: var(--danger, #AE4B3B);
-  border-color: rgba(174, 75, 59, 0.35);
+  border-color: rgba(174, 75, 59, 0.45);
+  background: rgba(174, 75, 59, 0.06);
+}
+
+.cmt-action.is-active-manage {
+  color: var(--ink);
+  border-color: var(--border-strong);
+  background: var(--bg-soft);
 }
 
 .cmt-edit-form {
@@ -2621,11 +2629,43 @@ h1, h2, h3, p {
   border-color: var(--accent);
 }
 
-.cmt-edit-actions {
+.cmt-delete-confirm {
+  margin-top: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: rgba(174, 75, 59, 0.06);
+  border: 1px solid rgba(174, 75, 59, 0.22);
+}
+
+.cmt-delete-confirm-text {
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.cmt-inline-confirm-actions {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
-  gap: 8px;
+  gap: 6px;
+}
+
+.btn-danger-sm {
+  padding: 5px 12px;
+  font-size: 12.5px;
+  font-weight: 600;
+  border-radius: 8px;
+  border: 1px solid #AE4B3B;
+  background: #AE4B3B;
+  color: #fff;
+  cursor: pointer;
+}
+
+.btn-danger-sm:hover {
+  background: #923d2f;
+  border-color: #923d2f;
 }
 
 .comments-list {
