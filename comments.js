@@ -9,6 +9,8 @@
   const SHEETS_URL_KEY = "vetnote_sheets_url_v1";
   const CACHE_KEY = "vetnote_comments_cache_v1";
   const VOTER_KEY = "vetnote_comment_voter_id_v1";
+  const FRAME_KEY = "vetnote_comment_frame_v1";
+  const DOG_FRAMES = ["dog-01", "dog-02", "dog-03", "dog-04", "dog-05", "dog-06", "dog-07", "dog-08"];
 
   let comments = loadCache();
   let replyTargetId = null;
@@ -435,10 +437,91 @@
 
     const form = document.getElementById("home-comment-form");
     const input = document.getElementById("home-comment-input");
+    const frameBtn = document.getElementById("home-comment-frame-btn");
+    const framePopover = document.getElementById("home-comment-frame-popover");
+    const dogLeft = document.getElementById("home-comment-dog-left");
+    const dogRight = document.getElementById("home-comment-dog-right");
+    const inputSlot = document.getElementById("home-comment-input-slot");
+
+    function getSavedFrame() {
+      try {
+        const v = localStorage.getItem(FRAME_KEY) || "";
+        return DOG_FRAMES.includes(v) ? v : "";
+      } catch {
+        return "";
+      }
+    }
+
+    function applyCommentFrame(frameId) {
+      const valid = DOG_FRAMES.includes(frameId) ? frameId : "";
+      try {
+        localStorage.setItem(FRAME_KEY, valid);
+      } catch {
+        // ignore
+      }
+      if (form) {
+        form.classList.toggle("has-dog-frame", Boolean(valid));
+      }
+      if (valid && dogLeft && dogRight && inputSlot) {
+        dogLeft.src = `images/comment-frames/${valid}-left.png`;
+        dogRight.src = `images/comment-frames/${valid}-right.png`;
+        dogLeft.hidden = false;
+        dogRight.hidden = false;
+        inputSlot.style.setProperty("--dog-mid-url", `url("images/comment-frames/${valid}-mid.png")`);
+      } else if (dogLeft && dogRight && inputSlot) {
+        dogLeft.hidden = true;
+        dogRight.hidden = true;
+        dogLeft.removeAttribute("src");
+        dogRight.removeAttribute("src");
+        inputSlot.style.removeProperty("--dog-mid-url");
+        if (input) autoResizeInput(input);
+      }
+      if (framePopover) {
+        framePopover.querySelectorAll("[data-comment-frame]").forEach((btn) => {
+          btn.classList.toggle("is-active", btn.getAttribute("data-comment-frame") === valid);
+        });
+      }
+    }
+
+    if (framePopover) {
+      framePopover.innerHTML = `
+        <button type="button" class="comment-frame-opt comment-frame-opt-default" data-comment-frame="">Mặc định</button>
+        ${DOG_FRAMES.map(
+          (id, idx) => `<button type="button" class="comment-frame-opt" data-comment-frame="${id}" aria-label="Khung ${idx + 1}"><img src="images/comment-frames/${id}.png" alt="Khung ${idx + 1}" loading="lazy"></button>`
+        ).join("")}
+      `;
+      framePopover.addEventListener("click", (e) => {
+        const opt = e.target.closest("[data-comment-frame]");
+        if (!opt) return;
+        applyCommentFrame(opt.getAttribute("data-comment-frame") || "");
+        framePopover.hidden = true;
+        if (frameBtn) frameBtn.setAttribute("aria-expanded", "false");
+      });
+    }
+
+    if (frameBtn && framePopover) {
+      frameBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const nextOpen = framePopover.hidden;
+        framePopover.hidden = !nextOpen;
+        frameBtn.setAttribute("aria-expanded", String(nextOpen));
+      });
+      document.addEventListener("click", (e) => {
+        if (framePopover.hidden) return;
+        if (!framePopover.contains(e.target) && !frameBtn.contains(e.target)) {
+          framePopover.hidden = true;
+          frameBtn.setAttribute("aria-expanded", "false");
+        }
+      });
+    }
+
+    applyCommentFrame(getSavedFrame());
 
     if (form && input) {
       autoResizeInput(input);
-      input.addEventListener("input", () => autoResizeInput(input));
+      input.addEventListener("input", () => {
+        if (!form.classList.contains("has-dog-frame")) autoResizeInput(input);
+      });
       input.addEventListener("keydown", (e) => {
         if (e.key === "Enter" && !e.shiftKey) {
           e.preventDefault();
