@@ -3065,11 +3065,21 @@ body {
 
 :root[data-theme="blue"] body {
   background-color: #F0F6FA;
-  background-image: url("images/bg-theme-blue.jpg");
+  background-image: url("images/bg-theme-blue.jpg?v=20270101blue2");
   background-size: cover;
-  background-position: center top;
+  background-position: center center;
   background-attachment: fixed;
   background-repeat: no-repeat;
+}
+
+@media (max-width: 780px), (orientation: portrait) and (max-width: 1024px) {
+  :root[data-theme="blue"] body {
+    background-image: url("images/bg-theme-blue-mobile.jpg?v=20270101blue2");
+    background-size: cover;
+    background-position: center center;
+    background-attachment: scroll;
+    background-repeat: no-repeat;
+  }
 }
 
 :root[data-theme="gray"] body {
