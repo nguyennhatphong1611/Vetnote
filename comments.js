@@ -9,11 +9,10 @@
   const SHEETS_URL_KEY = "vetnote_sheets_url_v1";
   const CACHE_KEY = "vetnote_comments_cache_v1";
   const VOTER_KEY = "vetnote_comment_voter_id_v1";
-  const FRAME_KEY = "vetnote_comment_frame_v1";
-  const DOG_FRAMES = ["dog-01", "dog-02", "dog-03", "dog-04", "dog-05", "dog-06", "dog-07", "dog-08"];
 
   let comments = loadCache();
   let replyTargetId = null;
+  let editTargetId = null;
   let isLoading = false;
   let syncNotice = "";
 
@@ -311,10 +310,40 @@
       repliesMap[pid].sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
     }
 
+    function canManageComment(item) {
+      if (!user || !user.name) return false;
+      if (user.role === "instructor") return true;
+      const uMssv = String(user.mssv || "").trim().toLowerCase();
+      const cMssv = String(item.mssv || "").trim().toLowerCase();
+      if (uMssv && cMssv) return uMssv === cMssv;
+      return String(user.name).trim().toLowerCase() === String(item.name || "").trim().toLowerCase();
+    }
+
+    function renderEditForm(item) {
+      return `
+        <form class="cmt-edit-form" data-edit-for="${esc(item.id)}">
+          <textarea class="cmt-edit-input" rows="2" maxlength="1000" required>${esc(item.text)}</textarea>
+          <div class="cmt-edit-actions">
+            <button type="button" class="btn btn-outline btn-sm" data-cmt-cancel-edit>Hủy</button>
+            <button type="submit" class="btn btn-dark btn-sm">Lưu</button>
+          </div>
+        </form>
+      `;
+    }
+
+    function renderManageButtons(item) {
+      if (!canManageComment(item)) return "";
+      return `
+        <button type="button" class="cmt-action" data-cmt-edit="${esc(item.id)}">Chỉnh sửa</button>
+        <button type="button" class="cmt-action cmt-action-delete" data-cmt-delete="${esc(item.id)}">Xóa</button>
+      `;
+    }
+
     listEl.innerHTML = topLevel
       .map((c) => {
         const replies = repliesMap[c.id] || [];
         const isInst = c.role === "instructor";
+        const isEditing = editTargetId === c.id;
         const replyFormHtml =
           replyTargetId === c.id
             ? `
@@ -331,6 +360,7 @@
               ${replies
                 .map((r) => {
                   const rInst = r.role === "instructor";
+                  const rEditing = editTargetId === r.id;
                   return `
                     <div class="cmt-item cmt-item-reply">
                       <div class="cmt-avatar cmt-avatar-sm ${rInst ? "is-inst" : ""}">${esc(getInitial(r.name))}</div>
@@ -339,10 +369,12 @@
                           <span class="cmt-author">${esc(r.name)}</span>
                           ${rInst ? `<span class="cmt-badge">Giảng viên</span>` : ""}
                           <span class="cmt-time">${esc(formatTime(r.createdAt))}</span>
+                          ${r.edited ? `<span class="cmt-edited-tag">(đã chỉnh sửa)</span>` : ""}
                         </div>
-                        <p class="cmt-text">${esc(r.text)}</p>
+                        ${rEditing ? renderEditForm(r) : `<p class="cmt-text">${esc(r.text)}</p>`}
                         <div class="cmt-actions">
                           ${renderReactionButtons(r, voterId)}
+                          ${renderManageButtons(r)}
                         </div>
                       </div>
                     </div>
@@ -360,13 +392,15 @@
                 <span class="cmt-author">${esc(c.name)}</span>
                 ${isInst ? `<span class="cmt-badge">Giảng viên</span>` : ""}
                 <span class="cmt-time">${esc(formatTime(c.createdAt))}</span>
+                ${c.edited ? `<span class="cmt-edited-tag">(đã chỉnh sửa)</span>` : ""}
               </div>
-              <p class="cmt-text">${esc(c.text)}</p>
+              ${isEditing ? renderEditForm(c) : `<p class="cmt-text">${esc(c.text)}</p>`}
               <div class="cmt-actions">
                 ${renderReactionButtons(c, voterId)}
                 <button type="button" class="cmt-action cmt-reply-btn" data-cmt-reply="${esc(c.id)}">
                   Trả lời${replies.length ? ` (${replies.length})` : ""}
                 </button>
+                ${renderManageButtons(c)}
               </div>
               ${replyFormHtml}
               ${repliesHtml}
@@ -435,93 +469,46 @@
     const section = document.getElementById("home-comments-section");
     if (!section) return;
 
+    async function editComment(commentId, newText) {
+      const item = comments.find((c) => c.id === commentId);
+      const clean = String(newText || "").trim();
+      if (!item || !clean) return;
+      item.text = clean;
+      item.edited = true;
+      editTargetId = null;
+      saveCache(comments);
+      renderComments();
+      const user = getCurrentUser();
+      await postToSheets("edit_comment", {
+        commentId,
+        text: clean,
+        mssv: user ? String(user.mssv || "") : "",
+        role: user ? String(user.role || "student") : "student"
+      });
+    }
+
+    async function deleteComment(commentId) {
+      const exists = comments.some((c) => c.id === commentId);
+      if (!exists) return;
+      comments = comments.filter((c) => c.id !== commentId && c.parentId !== commentId);
+      if (editTargetId === commentId) editTargetId = null;
+      if (replyTargetId === commentId) replyTargetId = null;
+      saveCache(comments);
+      renderComments();
+      const user = getCurrentUser();
+      await postToSheets("delete_comment", {
+        commentId,
+        mssv: user ? String(user.mssv || "") : "",
+        role: user ? String(user.role || "student") : "student"
+      });
+    }
+
     const form = document.getElementById("home-comment-form");
     const input = document.getElementById("home-comment-input");
-    const frameBtn = document.getElementById("home-comment-frame-btn");
-    const framePopover = document.getElementById("home-comment-frame-popover");
-    const dogLeft = document.getElementById("home-comment-dog-left");
-    const dogRight = document.getElementById("home-comment-dog-right");
-    const inputSlot = document.getElementById("home-comment-input-slot");
-
-    function getSavedFrame() {
-      try {
-        const v = localStorage.getItem(FRAME_KEY) || "";
-        return DOG_FRAMES.includes(v) ? v : "";
-      } catch {
-        return "";
-      }
-    }
-
-    function applyCommentFrame(frameId) {
-      const valid = DOG_FRAMES.includes(frameId) ? frameId : "";
-      try {
-        localStorage.setItem(FRAME_KEY, valid);
-      } catch {
-        // ignore
-      }
-      if (form) {
-        form.classList.toggle("has-dog-frame", Boolean(valid));
-      }
-      if (valid && dogLeft && dogRight && inputSlot) {
-        dogLeft.src = `images/comment-frames/${valid}-left.png`;
-        dogRight.src = `images/comment-frames/${valid}-right.png`;
-        dogLeft.hidden = false;
-        dogRight.hidden = false;
-        inputSlot.style.setProperty("--dog-mid-url", `url("images/comment-frames/${valid}-mid.png")`);
-      } else if (dogLeft && dogRight && inputSlot) {
-        dogLeft.hidden = true;
-        dogRight.hidden = true;
-        dogLeft.removeAttribute("src");
-        dogRight.removeAttribute("src");
-        inputSlot.style.removeProperty("--dog-mid-url");
-        if (input) autoResizeInput(input);
-      }
-      if (framePopover) {
-        framePopover.querySelectorAll("[data-comment-frame]").forEach((btn) => {
-          btn.classList.toggle("is-active", btn.getAttribute("data-comment-frame") === valid);
-        });
-      }
-    }
-
-    if (framePopover) {
-      framePopover.innerHTML = `
-        <button type="button" class="comment-frame-opt comment-frame-opt-default" data-comment-frame="">Mặc định</button>
-        ${DOG_FRAMES.map(
-          (id, idx) => `<button type="button" class="comment-frame-opt" data-comment-frame="${id}" aria-label="Khung ${idx + 1}"><img src="images/comment-frames/${id}.png" alt="Khung ${idx + 1}" loading="lazy"></button>`
-        ).join("")}
-      `;
-      framePopover.addEventListener("click", (e) => {
-        const opt = e.target.closest("[data-comment-frame]");
-        if (!opt) return;
-        applyCommentFrame(opt.getAttribute("data-comment-frame") || "");
-        framePopover.hidden = true;
-        if (frameBtn) frameBtn.setAttribute("aria-expanded", "false");
-      });
-    }
-
-    if (frameBtn && framePopover) {
-      frameBtn.addEventListener("click", (e) => {
-        e.stopPropagation();
-        const nextOpen = framePopover.hidden;
-        framePopover.hidden = !nextOpen;
-        frameBtn.setAttribute("aria-expanded", String(nextOpen));
-      });
-      document.addEventListener("click", (e) => {
-        if (framePopover.hidden) return;
-        if (!framePopover.contains(e.target) && !frameBtn.contains(e.target)) {
-          framePopover.hidden = true;
-          frameBtn.setAttribute("aria-expanded", "false");
-        }
-      });
-    }
-
-    applyCommentFrame(getSavedFrame());
 
     if (form && input) {
       autoResizeInput(input);
-      input.addEventListener("input", () => {
-        if (!form.classList.contains("has-dog-frame")) autoResizeInput(input);
-      });
+      input.addEventListener("input", () => autoResizeInput(input));
       input.addEventListener("keydown", (e) => {
         if (e.key === "Enter" && !e.shiftKey) {
           e.preventDefault();
@@ -550,7 +537,7 @@
       });
     }
 
-    section.addEventListener("click", (e) => {
+    section.addEventListener("click", async (e) => {
       const authBtn = e.target.closest("[data-cmt-auth]");
       if (authBtn) {
         promptLoginForComment(authBtn.getAttribute("data-cmt-auth"));
@@ -563,6 +550,37 @@
         return;
       }
 
+      const editBtn = e.target.closest("[data-cmt-edit]");
+      if (editBtn) {
+        const id = editBtn.getAttribute("data-cmt-edit");
+        editTargetId = editTargetId === id ? null : id;
+        replyTargetId = null;
+        renderComments();
+        if (editTargetId) {
+          const eInput = section.querySelector(`.cmt-edit-form[data-edit-for="${editTargetId}"] .cmt-edit-input`);
+          if (eInput) {
+            eInput.focus();
+            eInput.setSelectionRange(eInput.value.length, eInput.value.length);
+          }
+        }
+        return;
+      }
+
+      if (e.target.closest("[data-cmt-cancel-edit]")) {
+        editTargetId = null;
+        renderComments();
+        return;
+      }
+
+      const delBtn = e.target.closest("[data-cmt-delete]");
+      if (delBtn) {
+        const id = delBtn.getAttribute("data-cmt-delete");
+        if (window.confirm("Bạn có chắc muốn xóa bình luận này không?")) {
+          await deleteComment(id);
+        }
+        return;
+      }
+
       const replyBtn = e.target.closest("[data-cmt-reply]");
       if (replyBtn) {
         const user = getCurrentUser();
@@ -572,6 +590,7 @@
         }
         const id = replyBtn.getAttribute("data-cmt-reply");
         replyTargetId = replyTargetId === id ? null : id;
+        editTargetId = null;
         renderComments();
         if (replyTargetId) {
           const replyInput = section.querySelector(`.cmt-reply-form[data-reply-for="${replyTargetId}"] .cmt-reply-input`);
@@ -587,6 +606,18 @@
     });
 
     section.addEventListener("submit", async (e) => {
+      const editForm = e.target.closest(".cmt-edit-form");
+      if (editForm) {
+        e.preventDefault();
+        const id = editForm.getAttribute("data-edit-for");
+        const eInput = editForm.querySelector(".cmt-edit-input");
+        if (!id || !eInput) return;
+        const text = eInput.value.trim();
+        if (!text) return;
+        await editComment(id, text);
+        return;
+      }
+
       const replyForm = e.target.closest(".cmt-reply-form");
       if (!replyForm) return;
       e.preventDefault();

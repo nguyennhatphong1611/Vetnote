@@ -613,6 +613,38 @@ function doPost(e) {
         }
       }
       return jsonOut({ status: "ok", type: type });
+    } else if (type === "edit_comment") {
+      var sheetEditC = ss.getSheetByName("BinhLuan");
+      if (sheetEditC) {
+        var eVals = sheetEditC.getDataRange().getValues();
+        var editCId = String(p.commentId || "").trim();
+        var newText = String(p.text || "").trim();
+        if (editCId && newText) {
+          for (var ei = eVals.length - 1; ei >= 1; ei--) {
+            if (String(eVals[ei][0] || "").trim() === editCId) {
+              sheetEditC.getRange(ei + 1, 7).setValue(newText);
+              break;
+            }
+          }
+        }
+      }
+      return jsonOut({ status: "ok", type: type });
+    } else if (type === "delete_comment") {
+      var sheetDelC = ss.getSheetByName("BinhLuan");
+      if (sheetDelC) {
+        var dVals = sheetDelC.getDataRange().getValues();
+        var delCId = String(p.commentId || "").trim();
+        if (delCId) {
+          for (var di = dVals.length - 1; di >= 1; di--) {
+            var rowId = String(dVals[di][0] || "").trim();
+            var rowParentId = String(dVals[di][1] || "").trim();
+            if (rowId === delCId || rowParentId === delCId) {
+              sheetDelC.deleteRow(di + 1);
+            }
+          }
+        }
+      }
+      return jsonOut({ status: "ok", type: type });
     } else if (type === "ping") {
       var sheetLog = getOrCreateSheet(ss, "KiemTraKetNoi", ["ThoiGian", "NguoiGui", "MSSV"]);
       sheetLog.appendRow([time, p.sender || "", p.mssv || ""]);
